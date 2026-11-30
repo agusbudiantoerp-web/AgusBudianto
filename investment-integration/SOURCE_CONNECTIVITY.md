@@ -26,3 +26,15 @@ The current integrated Streamlit hub can open all five deployments, calculate po
 ## Import boundary
 
 The integration hub provides a session-only Source Data Import Center for CSV exports and versioned JSON envelopes. CSV provenance is explicitly operator-declared; it is not independently authenticated by the hub. Canonical import is restricted to instruments, market bars, research signals, portfolio positions and portfolio valuations. Each upload is size/row bounded, validated against the canonical contract, and checked for duplicate record keys. No write is made to any source application or persistent database. Source-specific proprietary columns require an explicitly reviewed mapping before they can be normalized.
+
+
+## Legacy adapter availability (v0.24)
+
+The hub includes an optional raw-diagnostic adapter for the source-side GET routes verified above:
+- AI Equity Research: `/api/daily-signal/latest`
+- Quant Terminal: `/api/data`, `/api/universe`, `/api/walkforward`, `/api/portfolio`, `/api/pwf`, `/api/montecarlo`, `/api/stress`, `/api/mwf`, `/api/compare`, `/api/exps`
+- IDX Terminal: `/api/snapshot`, `/api/detail`, `/api/news`, `/api/holders`, `/api/broker`
+
+This adapter is intentionally a diagnostic bridge, not a canonical integration. It enforces an exact route allowlist, GET-only requests, HTTPS for remote endpoints (HTTP only for localhost), optional bearer authentication, redirect blocking, JSON content-type validation, a 30-second maximum timeout and a 2 MB response cap. It does not map proprietary fields, infer timestamps/currencies, mark records live, or load results into dashboard datasets. TSFA and PE/VC remain import-only until a verified source API/export contract exists.
+
+A loopback endpoint can be reached only when the hub runs on the same machine/network context as that source server. A Streamlit Community Cloud deployment cannot reach the user's desktop `127.0.0.1`.
