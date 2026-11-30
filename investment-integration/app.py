@@ -11,9 +11,25 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.adapters import check_all_sources
+from core.analytics import (
+    AnalyticsError,
+    calculate_return_risk,
+    parse_csv_upload,
+    portfolio_snapshot,
+    reconcile_nav,
+)
 
 MANIFEST = json.loads((ROOT / "integration_manifest.json").read_text(encoding="utf-8"))
 modules = MANIFEST["modules"]
+
+
+def template_bytes(name: str) -> bytes:
+    return (ROOT / "templates" / name).read_bytes()
+
+
+def metric_pct(value: float) -> str:
+    return f"{value * 100:,.2f}%"
+
 
 st.set_page_config(
     page_title="Integrated Investment Platform",
@@ -36,19 +52,21 @@ st.markdown("""
 pages = [
     "Executive Overview",
     "Module Directory",
+    "Portfolio & Risk Lab",
+    "NAV Reconciliation",
     "Adapter Health",
     "Integration Blueprint",
     "Institutional Roadmap",
 ]
 with st.sidebar:
     st.markdown("## INVESTMENT PLATFORM")
-    st.caption("Integrated Investment Platform · Foundation")
+    st.caption("Integrated Investment Platform · v0.3")
     page = st.radio("Workspace", pages, label_visibility="collapsed")
     st.divider()
     st.caption("Safety boundary")
     st.info(
-        "Isolated hub. No writes to source applications, no broker execution, "
-        "and no investor-fund handling.",
+        "Isolated analytical workspace. No source-app writes, broker execution, "
+        "or investor-fund handling.",
         icon="🔒",
     )
 
@@ -63,9 +81,9 @@ if page == "Executive Overview":
     cols = st.columns(4)
     metrics = [
         ("Source modules", str(len(modules)), "Five independent applications"),
-        ("Read-only adapters", "Foundation", "Health probes only until APIs are configured"),
-        ("Order execution", "Disabled", "No broker orders from this hub"),
-        ("Fund accounting", "Not implemented", "Requires controlled NAV ledger"),
+        ("Portfolio analytics", "Available", "CSV-based holdings and market marks"),
+        ("Risk engine", "Available", "Historical return series and drawdown analytics"),
+        ("NAV bridge", "Available", "Period movement reconciliation; unverified until reviewed"),
     ]
     for col, (label, value, note) in zip(cols, metrics):
         col.metric(label, value)
@@ -78,6 +96,7 @@ if page == "Executive Overview":
         ("03 · Test", "Quant Terminal", "Strategy research, backtesting and robustness checks."),
         ("04 · Allocate & monitor", "TSFA Master V1.5", "Portfolio analytics, performance and risk monitoring."),
         ("05 · Private capital", "PE/VC Engine", "DCF, comparable valuation, LBO and venture scenarios."),
+        ("06 · Control", "Integrated Investment Platform", "Portfolio marks, concentration, historical risk and NAV bridge."),
     ]
     for title, module, detail in stages:
         with st.container(border=True):
@@ -86,8 +105,8 @@ if page == "Executive Overview":
             left.caption(module)
             right.write(detail)
     st.warning(
-        "The five applications remain separate systems. Shared portfolio data, unified market feeds, "
-        "authentication federation and database writes are not enabled."
+        "This release provides analytical workflows, not a live unified database. Source data must be imported "
+        "with timestamps, currency, source and provenance. No external application is modified."
     )
 
 elif page == "Module Directory":
@@ -109,6 +128,98 @@ elif page == "Module Directory":
                         st.write(f"**Source path:** {module['source_path']}")
                         st.write(f"**Data boundary:** {module['data_boundary']}")
                         st.write(f"**Next adapter:** {module['next_adapter']}")
+
+elif page == "Portfolio & Risk Lab":
+    st.title("Portfolio & Risk Lab")
+    st.caption("Import one portfolio's holdings, price marks and daily return series. Calculations are deterministic and do not create trades.")
+    st.info("No FX conversion is performed. Mixed-currency holdings are rejected rather than silently combined.")
+    left, right = st.columns(2)
+    with left:
+        st.download_button("Download positions CSV template", template_bytes("positions_template.csv"), "positions_template.csv", "text/csv")
+        positions_file = st.file_uploader("Upload holdings / positions CSV", type=["csv"], key="positions_csv")
+    with right:
+        st.download_button("Download market marks CSV template", template_bytes("prices_template.csv"), "prices_template.csv", "text/csv")
+        prices_file = st.file_uploader("Upload price marks CSV", type=["csv"], key="prices_csv")
+
+    if positions_file and prices_file:
+        try:
+            positions = parse_csv_upload(positions_file.getvalue(), {"portfolio_id", "instrument_id", "ticker", "quantity", "cost_basis", "currency"})
+            marks = parse_csv_upload(prices_file.getvalue(), {"instrument_id", "price", "currency", "as_of", "source", "data_status"})
+            snapshot = portfolio_snapshot(positions, marks)
+            st.subheader(f"Portfolio snapshot · {snapshot['portfolio_id']}")
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Market value", f"{snapshot['currency']} {float(snapshot['market_value']):,.2f}")
+            c2.metric("Cost value", f"{snapshot['currency']} {float(snapshot['cost_value']):,.2f}")
+            c3.metric("Unrealized P&L", f"{snapshot['currency']} {float(snapshot['unrealized_pnl']):,.2f}")
+            pnl_pct = (float(snapshot["unrealized_pnl"]) / float(snapshot["cost_value"]) * 100) if float(snapshot["cost_value"]) else 0
+            c4.metric("Unrealized return", f"{pnl_pct:,.2f}%")
+            st.subheader("Holdings and concentration")
+            st.dataframe(snapshot["holdings"], use_container_width=True, hide_index=True)
+            st.dataframe(snapshot["sectors"], use_container_width=True, hide_index=True)
+            st.caption("Price provenance counts: " + " · ".join(f"{k}: {v}" for k, v in snapshot["data_provenance_counts"].items()))
+            st.download_button("Export portfolio snapshot JSON", json.dumps(snapshot, indent=2), "portfolio_snapshot.json", "application/json")
+        except AnalyticsError as exc:
+            st.error(str(exc))
+
+    st.divider()
+    st.subheader("Historical return risk")
+    st.caption("Daily return must be expressed as a decimal: 0.01 means +1%, and -0.02 means -2%.")
+    st.download_button("Download daily returns CSV template", template_bytes("returns_template.csv"), "returns_template.csv", "text/csv")
+    returns_file = st.file_uploader("Upload daily portfolio returns CSV", type=["csv"], key="returns_csv")
+    rf = st.number_input("Annual risk-free rate (%)", min_value=-20.0, max_value=50.0, value=0.0, step=0.25) / 100
+    if returns_file:
+        try:
+            returns = parse_csv_upload(returns_file.getvalue(), {"date", "daily_return"})
+            risk = calculate_return_risk(returns, rf)
+            cols = st.columns(4)
+            cols[0].metric("Annualized return", metric_pct(float(risk["annualized_return"])))
+            cols[1].metric("Annualized volatility", metric_pct(float(risk["annualized_volatility"])))
+            cols[2].metric("Sharpe ratio", f"{float(risk['sharpe_ratio']):.2f}")
+            cols[3].metric("Maximum drawdown", metric_pct(float(risk["max_drawdown"])))
+            cols2 = st.columns(3)
+            cols2[0].metric("Historical VaR 95%", metric_pct(float(risk["historical_var_95"])))
+            cols2[1].metric("Historical CVaR 95%", metric_pct(float(risk["historical_cvar_95"])))
+            cols2[2].metric("Observations", int(risk["observations"]))
+            st.caption("Historical descriptive statistics only. They do not forecast future losses or establish regulatory capital adequacy.")
+            st.download_button("Export risk metrics JSON", json.dumps(risk, indent=2), "portfolio_risk_metrics.json", "application/json")
+        except AnalyticsError as exc:
+            st.error(str(exc))
+
+elif page == "NAV Reconciliation":
+    st.title("NAV Reconciliation")
+    st.caption("Period NAV bridge from opening NAV and categorized events. This is a control calculation, not fund administration or investor accounting.")
+    st.warning("Output is marked CALCULATED · UNVERIFIED. Independent administrator statements, bank/custody reconciliation, unit pricing and approval controls are still required.")
+    st.download_button("Download NAV events CSV template", template_bytes("nav_events_template.csv"), "nav_events_template.csv", "text/csv")
+    opening_nav = st.number_input("Opening NAV", min_value=0.0, value=100000000.0, step=1000000.0, format="%.2f")
+    currency = st.selectbox("Reporting currency", ["IDR", "USD", "SGD", "EUR", "GBP"])
+    nav_file = st.file_uploader("Upload period events CSV", type=["csv"], key="nav_events_csv")
+    if nav_file:
+        try:
+            events = parse_csv_upload(nav_file.getvalue(), {"event_id", "event_type", "amount", "currency", "effective_at", "source"})
+            event_currencies = {row["currency"].upper() for row in events}
+            if event_currencies != {currency}:
+                raise AnalyticsError(f"All events must use reporting currency {currency}; no FX conversion is applied.")
+            bridge = reconcile_nav(opening_nav, events)
+            st.subheader("NAV bridge")
+            cols = st.columns(4)
+            cols[0].metric("Opening NAV", f"{currency} {float(bridge['opening_nav']):,.2f}")
+            cols[1].metric("Net movement", f"{currency} {float(bridge['net_movement']):,.2f}")
+            cols[2].metric("Closing NAV", f"{currency} {float(bridge['closing_nav']):,.2f}")
+            cols[3].metric("Events", bridge["event_count"])
+            st.dataframe([
+                {"Movement": "Subscriptions", "Amount": bridge["subscriptions"]},
+                {"Movement": "Redemptions", "Amount": bridge["redemptions"]},
+                {"Movement": "Realized P&L", "Amount": bridge["realized_pnl"]},
+                {"Movement": "Unrealized P&L", "Amount": bridge["unrealized_pnl"]},
+                {"Movement": "Income", "Amount": bridge["income"]},
+                {"Movement": "Expenses", "Amount": bridge["expenses"]},
+                {"Movement": "Net movement", "Amount": bridge["net_movement"]},
+                {"Movement": "Closing NAV", "Amount": bridge["closing_nav"]},
+            ], use_container_width=True, hide_index=True)
+            st.error("CALCULATED · UNVERIFIED — do not use as official NAV or investor statement without independent reconciliation and approval.")
+            st.download_button("Export NAV reconciliation JSON", json.dumps(bridge, indent=2), "nav_reconciliation.json", "application/json")
+        except AnalyticsError as exc:
+            st.error(str(exc))
 
 elif page == "Adapter Health":
     st.title("Read-only Adapter Health")
@@ -165,7 +276,6 @@ PE/VC Engine ───────┘                 v
                         Fund Operations & Governance
                  (NAV, OMS, reconciliation, compliance)
 """, language="text")
-
     st.subheader("Canonical contracts")
     contracts = [
         ("Instrument", "instrument_id, ticker, exchange, asset_class, currency, issuer_id"),
@@ -201,29 +311,34 @@ elif page == "Institutional Roadmap":
             "Canonical contracts and validation tests",
             "Read-only adapter health framework and CI pipeline",
         ]),
-        ("Phase 1 · Read-only integration", "Next", [
+        ("Phase 1 · Analytical integration", "Implemented in this release", [
+            "Portfolio holdings and market-mark import with concentration analytics",
+            "Historical return risk: annualized return, volatility, Sharpe, drawdown, VaR and CVaR",
+            "Period NAV bridge with event IDs and explicit unverified status",
+        ]),
+        ("Phase 2 · Read-only source integration", "Next", [
             "Authenticated read-only APIs for each source application",
             "Normalize instrument, currency, market timestamp and portfolio identifiers",
             "Data freshness, provenance and source-health monitoring",
         ]),
-        ("Phase 2 · Portfolio and risk control", "Planned", [
-            "Unified positions, cash, exposures and portfolio valuations",
-            "Independent NAV reconciliation and valuation exception workflow",
+        ("Phase 3 · Institutional portfolio controls", "Planned", [
+            "Validated FX conversion, multi-currency exposures and independent NAV reconciliation",
             "Pre-trade and post-trade risk limits; breach escalation",
+            "Persistent PostgreSQL data platform with row-level access controls",
         ]),
-        ("Phase 3 · Fund operations", "Planned", [
+        ("Phase 4 · Fund operations", "Planned", [
             "Unitized NAV, subscriptions, redemptions and investor capital accounts",
             "OMS, broker connectivity, allocation and settlement reconciliation",
             "Fees, expense allocation, corporate actions and multi-currency accounting",
         ]),
-        ("Phase 4 · Institutional governance", "Planned", [
+        ("Phase 5 · Institutional governance", "Planned", [
             "KYC/AML and investor onboarding controls appropriate to jurisdiction",
             "Role separation, approvals, restricted lists and compliance monitoring",
             "Backup/restore drills, penetration testing, model validation and audit readiness",
         ]),
     ]
     for heading, status, items in phases:
-        with st.expander(f"{heading} — {status}", expanded=status in {"Current release", "Next"}):
+        with st.expander(f"{heading} — {status}", expanded=status in {"Current release", "Implemented in this release", "Next"}):
             for item in items:
                 st.markdown(f"- {item}")
     st.error(
