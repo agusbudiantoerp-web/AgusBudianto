@@ -125,12 +125,15 @@ components:
           oneOf:
             - type: object
             - type: array
-              items: {}
+              items:
+                type: object
         meta:
           type: object
           required: [source, as_of, data_status]
           properties:
-            source: { type: string }
+            source:
+              type: string
+              enum: [ai_equity_research, tsfa_master_v15, quant_terminal, idx_terminal, pevc_engine]
             as_of: { type: string, format: date-time }
             data_status:
               type: string
