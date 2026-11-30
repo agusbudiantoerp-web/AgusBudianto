@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.7.0",
-  "build_status": "portfolio_risk_nav_benchmark_and_configurable_risk_limits",
+  "platform_version": "0.8.0",
+  "build_status": "portfolio_benchmark_nav_risk_limits_and_scenario_stress_analytics",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
