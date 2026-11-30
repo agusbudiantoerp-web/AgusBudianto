@@ -17,6 +17,7 @@ from core.governance import evaluate_data_governance
 from core.funds import consolidate_fund_exposure
 from core.mandates import evaluate_fund_mandates
 from core.normalization import NormalizationError, normalize_source_payload
+from core.ingestion import ImportError as SourceImportError, import_source_file
 from core.analytics import (
     AnalyticsError,
     calculate_relative_risk,
@@ -76,6 +77,7 @@ pages = [
     "Portfolio & Risk Lab",
     "Multi-Fund Exposure Lab",
     "NAV Reconciliation",
+    "Source Data Import Center",
     "Read-only Data API",
     "Adapter Health",
     "Deployment Runbook",
@@ -401,6 +403,51 @@ elif page == "NAV Reconciliation":
             st.download_button("Export NAV reconciliation JSON", json.dumps({"nav_bridge": bridge, "unitized_nav": unitized}, indent=2), "nav_reconciliation.json", "application/json")
         except AnalyticsError as exc:
             st.error(str(exc))
+
+elif page == "Source Data Import Center":
+    st.title("Source Data Import Center")
+    st.caption("Import CSV exports or versioned JSON envelopes from the five independent source applications. Files are validated in memory; nothing is written back to source applications or a persistent database.")
+    st.warning("CSV imports require operator-declared provenance. Do not label data as live unless the source export explicitly proves it is live.")
+    source_labels = {m["id"]: m["name"] for m in modules}
+    source_id = st.selectbox("Origin application", list(source_labels), format_func=lambda key: source_labels[key])
+    resources = ["instruments", "market-bars", "research/signals", "portfolios/positions", "portfolios/valuations"]
+    resource = st.selectbox("Canonical data type", resources)
+    upload = st.file_uploader("Upload source export (CSV or JSON)", type=["csv", "json"], key="source_import_upload")
+    csv_as_of = None
+    csv_status = None
+    if upload and upload.name.lower().endswith(".csv"):
+        st.caption("CSV metadata is supplied by the operator and remains explicitly identified as such.")
+        csv_as_of = st.text_input("Export as-of timestamp (timezone required)", placeholder="2026-11-30T09:00:00Z")
+        csv_status = st.selectbox("Declared data provenance", ["historical", "snapshot", "delayed", "live", "simulated"], index=0)
+    if upload and st.button("Validate and normalize import", type="primary"):
+        try:
+            imported = import_source_file(upload.name, upload.getvalue(), source_id, resource, csv_as_of, csv_status)
+            st.success(f"Validated {imported['record_count']} canonical record(s).")
+            cols = st.columns(3)
+            cols[0].metric("Records", imported["record_count"])
+            cols[1].metric("Provenance", imported["data_status"].upper())
+            cols[2].metric("Import mode", "JSON envelope" if imported["import_mode"] == "json_envelope" else "CSV + operator metadata")
+            st.dataframe(imported["records"], use_container_width=True, hide_index=True)
+            st.caption(imported["limitations"])
+            st.download_button(
+                "Download canonical normalized JSON",
+                json.dumps(imported, indent=2),
+                f"{source_id}_{resource.replace('/', '_')}_canonical_import.json",
+                "application/json",
+            )
+        except SourceImportError as exc:
+            st.error(str(exc))
+    with st.expander("Canonical CSV column requirements"):
+        required_columns = {
+            "instruments": "instrument_id,ticker,exchange,asset_class,currency",
+            "market-bars": "instrument_id,timestamp,open,high,low,close,volume,currency,is_adjusted",
+            "research/signals": "signal_id,instrument_id,strategy_id,as_of,direction,score,model_version,evidence",
+            "portfolios/positions": "portfolio_id,instrument_id,quantity,cost_basis,currency,valuation_time",
+            "portfolios/valuations": "portfolio_id,valuation_time,nav,cash,currency,reconciliation_status",
+        }
+        st.code(required_columns[resource], language="text")
+        st.caption("CSV exports must use the canonical column names shown above. Source-specific proprietary column mapping is not guessed or silently inferred.")
+    st.info("Session-only import: refresh or close the session and the uploaded data is not retained. No FX conversion, source write, trade execution or fund-accounting posting is performed.")
 
 elif page == "Read-only Data API":
     st.title("Read-only Data API Console")
