@@ -23,6 +23,12 @@ class GovernanceTests(unittest.TestCase):
         self.assertEqual(result["status"], "BLOCKED")
         self.assertEqual(result["findings"][0]["code"], "SIMULATED_MARK")
 
+    def test_unknown_data_status_blocks_readiness(self):
+        snapshot = {"holdings": [{**self.snapshot["holdings"][0], "data_status": "probably_live"}]}
+        result = evaluate_data_governance(snapshot, now=self.now)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["findings"][0]["code"], "UNKNOWN_DATA_STATUS")
+
     def test_stale_mark_requires_review(self):
         snapshot = {"holdings": [{**self.snapshot["holdings"][0], "price_as_of": "2026-11-20T08:00:00Z"}]}
         result = evaluate_data_governance(snapshot, now=self.now)
