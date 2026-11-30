@@ -74,6 +74,8 @@ def read_only_get(
     timeout_seconds: float = 8.0,
 ) -> dict[str, Any]:
     """GET a versioned, allowlisted source resource. No write verbs are implemented."""
+    if not isinstance(timeout_seconds, (int, float)) or not 0 < timeout_seconds <= 60:
+        raise ReadOnlyAPIError("timeout_seconds must be greater than 0 and no more than 60 seconds.")
     base = _base_url(source_id)
     path = _resource_path(resource, path_params)
     query_string = urllib.parse.urlencode(query or {})
