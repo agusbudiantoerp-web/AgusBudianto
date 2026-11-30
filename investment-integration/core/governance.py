@@ -40,6 +40,13 @@ def evaluate_data_governance(
                 f"{ticker}: price status, timestamp and source are all required.",
             )
         else:
+            if status not in {"live", "delayed", "historical", "snapshot", "simulated"}:
+                code, severity, detail = (
+                    "UNKNOWN_DATA_STATUS", "BLOCK",
+                    f"{ticker}: unsupported data status '{status}'; use live, delayed, historical, snapshot or simulated.",
+                )
+            else:
+                code = severity = detail = ""
             try:
                 marked_at = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
                 if marked_at.tzinfo is None:
@@ -50,7 +57,9 @@ def evaluate_data_governance(
                     f"{ticker}: price timestamp is not timezone-aware ISO-8601.",
                 )
             else:
-                if status == "simulated" and not allow_simulated_marks:
+                if code:
+                    pass
+                elif status == "simulated" and not allow_simulated_marks:
                     code, severity, detail = (
                         "SIMULATED_MARK", "BLOCK",
                         f"{ticker}: simulated marks are prohibited for analytical readiness.",
