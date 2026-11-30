@@ -126,3 +126,8 @@ The Multi-Fund Exposure Lab consolidates positions by independent fund ID, retai
 ## Fund-specific mandate monitoring (v0.17.0)
 
 The Multi-Fund Exposure Lab can evaluate uploaded limits independently for each fund. CSV columns are `fund_id,limit_type,limit_key,max_weight_pct`; supported limit types are `issuer`, `sector`, and `currency`. The engine validates fund references, duplicate limits and finite 0–100% thresholds, then reports PASS/BREACH with actual weights and excess. Limits are not netted across funds, and currency exposures remain subject to the existing single-currency-per-fund boundary. This is configurable concentration monitoring, not a regulatory or legal compliance certification.
+
+
+## Source identity and envelope validation (v0.18.0)
+
+The read-only API client now binds each response envelope to the source application selected for the request. `meta.source` must exactly match the stable source ID (for example `idx_terminal`), preventing one configured endpoint from silently presenting itself as another source. The validator also requires schema version `1.0`, an object or object-array data payload, timezone-aware ISO-8601 `meta.as_of`, and an allowlisted provenance status. Scalar entries in data arrays, unknown source IDs, mismatched source identities and invalid timestamps are rejected before the payload is returned to the UI. This is contract validation, not proof that the underlying financial data is independently correct.
