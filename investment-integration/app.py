@@ -15,6 +15,7 @@ from core.adapters import check_all_sources
 from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_only_get
 from core.analytics import (
     AnalyticsError,
+    calculate_relative_risk,
     calculate_return_risk,
     parse_csv_upload,
     portfolio_snapshot,
@@ -180,6 +181,8 @@ elif page == "Portfolio & Risk Lab":
     st.caption("Daily return must be expressed as a decimal: 0.01 means +1%, and -0.02 means -2%.")
     st.download_button("Download daily returns CSV template", template_bytes("returns_template.csv"), "returns_template.csv", "text/csv")
     returns_file = st.file_uploader("Upload daily portfolio returns CSV", type=["csv"], key="returns_csv")
+    st.download_button("Download benchmark returns CSV template", template_bytes("benchmark_returns_template.csv"), "benchmark_returns_template.csv", "text/csv")
+    benchmark_file = st.file_uploader("Upload benchmark daily returns CSV (optional)", type=["csv"], key="benchmark_returns_csv")
     rf = st.number_input("Annual risk-free rate (%)", min_value=-20.0, max_value=50.0, value=0.0, step=0.25) / 100
     if returns_file:
         try:
@@ -202,6 +205,25 @@ elif page == "Portfolio & Risk Lab":
             st.caption(f"Best day: {metric_pct(float(risk['best_day']))} · Annualized downside deviation: {metric_pct(float(risk['downside_deviation']))}")
             st.caption("Historical descriptive statistics only. They do not forecast future losses or establish regulatory capital adequacy.")
             st.download_button("Export risk metrics JSON", json.dumps(risk, indent=2), "portfolio_risk_metrics.json", "application/json")
+            if benchmark_file:
+                try:
+                    benchmark_rows = parse_csv_upload(benchmark_file.getvalue(), {"date", "daily_return"})
+                    relative = calculate_relative_risk(returns, benchmark_rows)
+                    st.subheader("Benchmark-relative risk")
+                    rel = st.columns(4)
+                    rel[0].metric("Beta", f"{float(relative['beta']):.2f}")
+                    rel[1].metric("Correlation", f"{float(relative['correlation']):.2f}")
+                    rel[2].metric("Tracking error", metric_pct(float(relative["tracking_error"])))
+                    rel[3].metric("Information ratio", f"{float(relative['information_ratio']):.2f}")
+                    rel2 = st.columns(4)
+                    rel2[0].metric("Annualized active return", metric_pct(float(relative["annualized_active_return"])))
+                    rel2[1].metric("R-squared", f"{float(relative['r_squared']):.2f}")
+                    rel2[2].metric("Up capture", f"{float(relative['up_capture']):.2f}")
+                    rel2[3].metric("Down capture", f"{float(relative['down_capture']):.2f}")
+                    st.caption(f"Aligned observations: {relative['observations']} · Unmatched portfolio dates: {relative['unmatched_portfolio_dates']} · Unmatched benchmark dates: {relative['unmatched_benchmark_dates']}")
+                    st.download_button("Export benchmark-relative metrics JSON", json.dumps(relative, indent=2), "benchmark_relative_risk.json", "application/json")
+                except AnalyticsError as exc:
+                    st.error(str(exc))
         except AnalyticsError as exc:
             st.error(str(exc))
 
