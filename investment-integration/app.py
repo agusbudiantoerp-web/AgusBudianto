@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.adapters import check_all_sources
+from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_only_get
 from core.analytics import (
     AnalyticsError,
     calculate_return_risk,
@@ -21,6 +22,17 @@ from core.analytics import (
 
 MANIFEST = json.loads((ROOT / "integration_manifest.json").read_text(encoding="utf-8"))
 modules = MANIFEST["modules"]
+
+# Streamlit Community Cloud secrets are copied into the process environment for
+# the adapter layer. Values are never displayed or logged.
+for secret_name in [*API_BASE_ENV.values(), *API_TOKEN_ENV.values()]:
+    if not __import__("os").environ.get(secret_name):
+        try:
+            secret_value = st.secrets.get(secret_name, "")
+            if secret_value:
+                __import__("os").environ[secret_name] = str(secret_value)
+        except Exception:
+            pass
 
 
 def template_bytes(name: str) -> bytes:
@@ -54,6 +66,7 @@ pages = [
     "Module Directory",
     "Portfolio & Risk Lab",
     "NAV Reconciliation",
+    "Read-only Data API",
     "Adapter Health",
     "Integration Blueprint",
     "Institutional Roadmap",
@@ -220,6 +233,68 @@ elif page == "NAV Reconciliation":
             st.download_button("Export NAV reconciliation JSON", json.dumps(bridge, indent=2), "nav_reconciliation.json", "application/json")
         except AnalyticsError as exc:
             st.error(str(exc))
+
+elif page == "Read-only Data API":
+    st.title("Read-only Data API Console")
+    st.caption("Fetch normalized records from source APIs only after the source has implemented the documented versioned contract.")
+    st.warning("This console performs GET requests only. No POST, PUT, PATCH or DELETE operations exist in this integration client.")
+    source_labels = {m["id"]: m["name"] for m in modules}
+    source_id = st.selectbox("Source application", list(source_labels), format_func=lambda key: source_labels[key])
+    resources = [
+        "instruments", "market-bars", "research/signals", "portfolios",
+        "portfolios/positions", "portfolios/valuations", "quant/strategies",
+        "idx/issuers", "pevc/deals",
+    ]
+    resource = st.selectbox("Read-only resource", resources)
+    query = {}
+    path_params = {}
+    if resource == "market-bars":
+        instrument_id = st.text_input("Instrument ID (optional)", placeholder="IDX:BBCA")
+        start_date = st.text_input("Start date (optional)", placeholder="2026-01-01")
+        end_date = st.text_input("End date (optional)", placeholder="2026-11-30")
+        if instrument_id:
+            query["instrument_id"] = instrument_id
+        if start_date:
+            query["start"] = start_date
+        if end_date:
+            query["end"] = end_date
+    if resource in {"portfolios/positions", "portfolios/valuations"}:
+        path_params["portfolio_id"] = st.text_input("Portfolio ID", placeholder="FUND-A")
+    base_name = API_BASE_ENV[source_id]
+    token_name = API_TOKEN_ENV[source_id]
+    import os
+    configured = bool(os.environ.get(base_name))
+    token_configured = bool(os.environ.get(token_name))
+    c1, c2 = st.columns(2)
+    c1.metric("API endpoint", "Configured" if configured else "Not configured")
+    c2.metric("Bearer token", "Configured" if token_configured else "Not configured")
+    st.caption(f"Secret names: {base_name} and {token_name}. Secret values are never shown.")
+    if st.button("Fetch read-only data", type="primary", disabled=not configured):
+        try:
+            payload = read_only_get(source_id, resource, query=query, path_params=path_params)
+            st.success("Source API contract validated.")
+            st.json(payload.get("meta", {}))
+            st.subheader("Data preview")
+            st.json(payload.get("data"))
+            st.download_button(
+                "Download normalized API response",
+                json.dumps(payload, indent=2),
+                f"{source_id}_{resource.replace('/', '_')}.json",
+                "application/json",
+            )
+        except ReadOnlyAPIError as exc:
+            st.error(str(exc))
+    st.markdown("**Required response envelope**")
+    st.code("""{
+  "schema_version": "1.0",
+  "data": [],
+  "meta": {
+    "source": "source-system-id",
+    "as_of": "2026-11-30T09:00:00Z",
+    "data_status": "historical"
+  }
+}""", language="json")
+    st.caption("OpenAPI specification: investment-integration/openapi.yaml. No source endpoint is assumed to exist until it passes this contract.")
 
 elif page == "Adapter Health":
     st.title("Read-only Adapter Health")
