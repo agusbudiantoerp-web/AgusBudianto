@@ -1,6 +1,6 @@
 import unittest
 
-from core.analytics import AnalyticsError, calculate_return_risk, portfolio_snapshot, reconcile_nav
+from core.analytics import AnalyticsError, calculate_relative_risk, calculate_return_risk, portfolio_snapshot, reconcile_nav
 
 
 class AnalyticsTests(unittest.TestCase):
@@ -53,6 +53,30 @@ class AnalyticsTests(unittest.TestCase):
                 {"event_id":"x","event_type":"income","amount":5,"currency":"IDR","effective_at":"2026-11-30T09:00:00Z","source":"ledger"},
                 {"event_id":"x","event_type":"income","amount":5},
             ])
+
+    def test_relative_risk_metrics_align_by_date(self):
+        portfolio = [
+            {"date":"2026-01-01","daily_return":0.012},
+            {"date":"2026-01-02","daily_return":-0.010},
+            {"date":"2026-01-03","daily_return":0.020},
+        ]
+        benchmark = [
+            {"date":"2026-01-01","daily_return":0.010},
+            {"date":"2026-01-02","daily_return":-0.015},
+            {"date":"2026-01-03","daily_return":0.010},
+            {"date":"2026-01-04","daily_return":0.005},
+        ]
+        result = calculate_relative_risk(portfolio, benchmark)
+        self.assertEqual(result["observations"], 3)
+        self.assertEqual(result["unmatched_benchmark_dates"], 1)
+        self.assertGreaterEqual(result["tracking_error"], 0)
+        self.assertGreaterEqual(result["r_squared"], 0)
+        self.assertLessEqual(result["r_squared"], 1)
+
+    def test_relative_risk_rejects_duplicate_dates(self):
+        rows = [{"date":"2026-01-01","daily_return":0.01},{"date":"2026-01-01","daily_return":0.02}]
+        with self.assertRaises(AnalyticsError):
+            calculate_relative_risk(rows, rows)
 
 
 if __name__ == "__main__":
