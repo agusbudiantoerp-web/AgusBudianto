@@ -21,3 +21,8 @@ The current integrated Streamlit hub can open all five deployments, calculate po
 3. Use read-only routes only; source write routes and trade/order actions are out of scope.
 4. Keep each source application's existing deployment and data store independent until an explicit migration and reconciliation plan is approved.
 5. Do not infer exact deployed code versions from a GitHub default branch; verify the Streamlit deployment's repository, branch and entrypoint separately.
+
+
+## Import boundary
+
+The integration hub provides a session-only Source Data Import Center for CSV exports and versioned JSON envelopes. CSV provenance is explicitly operator-declared; it is not independently authenticated by the hub. Canonical import is restricted to instruments, market bars, research signals, portfolio positions and portfolio valuations. Each upload is size/row bounded, validated against the canonical contract, and checked for duplicate record keys. No write is made to any source application or persistent database. Source-specific proprietary columns require an explicitly reviewed mapping before they can be normalized.
