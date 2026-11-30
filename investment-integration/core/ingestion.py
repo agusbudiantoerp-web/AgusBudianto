@@ -53,12 +53,17 @@ def import_source_file(
             raise ImportError("JSON upload must be valid UTF-8 JSON.") from exc
         if not isinstance(payload, dict):
             raise ImportError("JSON upload must contain the complete versioned source envelope.")
-        if payload.get("meta", {}).get("source") != source_id:
+        meta = payload.get("meta")
+        if not isinstance(meta, dict) or meta.get("source") != source_id:
             raise ImportError("JSON envelope source must exactly match the selected source.")
         if payload.get("schema_version") != "1.0":
             raise ImportError("JSON envelope schema_version must be '1.0'.")
-        if len(payload.get("data", [])) > MAX_IMPORT_ROWS:
+        data = payload.get("data")
+        if isinstance(data, list) and len(data) > MAX_IMPORT_ROWS:
             raise ImportError("Upload exceeds the 50,000-record limit.")
+        if data is None or isinstance(data, (str, int, float, bool)):
+            raise ImportError("JSON envelope data must contain object record(s).")
+
     elif suffix == "csv":
         if not as_of or data_status not in ALLOWED_STATUSES:
             raise ImportError("CSV import requires an explicit timezone-aware as_of and allowed data status.")
