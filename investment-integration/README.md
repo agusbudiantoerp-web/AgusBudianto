@@ -136,3 +136,8 @@ The read-only API client now binds each response envelope to the source applicat
 ## Canonical source normalization (v0.19.0)
 
 Validated read-only envelopes can now be normalized into strict canonical records for instruments, market bars, research signals, portfolio positions and portfolio valuations. The normalizer binds each record to the selected source ID, inherits market-bar provenance from the envelope, rejects record/envelope source or status conflicts, and validates financial fields through the canonical dataclasses. The Read-only Data API Console presents a canonical table and JSON export for supported resources. Other allowlisted resources remain visible as validated raw envelopes until a canonical model is defined; they are not silently coerced. Normalization validates structure and consistency, not the economic accuracy or completeness of source data.
+
+
+## Normalization envelope hardening (v0.20.0)
+
+The canonical normalizer independently re-checks the envelope schema version, source identity, timezone-aware `as_of`, and allowed provenance status rather than relying solely on the API client's prior validation. This protects alternate callers and future internal workflows that may invoke normalization directly. Regression tests cover schema drift, unknown status values and timestamps without timezone information.
