@@ -1,6 +1,6 @@
 # Integrated Investment Platform
 
-An isolated Streamlit workspace that brings five existing investment applications into one navigation layer and adds portfolio analytics, historical risk metrics (Sharpe, Sortino, Calmar, downside deviation, drawdown, VaR/CVaR), a period NAV bridge, illustrative unitized NAV event pricing, canonical data contracts, a versioned read-only API client/console, adapter health checks and automated CI.
+An isolated Streamlit workspace that brings five existing investment applications into one navigation layer and adds portfolio analytics, illustrative event-priced unitized NAV, historical risk metrics (Sharpe, Sortino, Calmar, downside deviation, drawdown, VaR/CVaR), a period NAV bridge, illustrative unitized NAV event pricing, canonical data contracts, a versioned read-only API client/console, adapter health checks and automated CI.
 
 ## Isolation and safety
 
