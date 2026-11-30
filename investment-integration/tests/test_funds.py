@@ -35,6 +35,10 @@ class MultiFundExposureTests(unittest.TestCase):
         with self.assertRaises(AnalyticsError):
             consolidate_fund_exposure([self.positions[0]], [])
 
+    def test_invalid_mark_row_is_rejected(self):
+        with self.assertRaises(AnalyticsError):
+            consolidate_fund_exposure([self.positions[0]], [None])
+
     def test_empty_positions_are_rejected(self):
         with self.assertRaises(AnalyticsError):
             consolidate_fund_exposure([], self.marks)
