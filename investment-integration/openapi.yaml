@@ -1,0 +1,141 @@
+openapi: 3.1.0
+info:
+  title: Integrated Investment Platform Source Adapter Contract
+  version: 1.0.0
+  description: Read-only data exchange contract for the five independent investment source applications.
+servers:
+  - url: https://{source-api}
+    variables:
+      source-api:
+        default: api.example.com
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: Source health and availability
+      responses:
+        "200":
+          description: Health state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok, healthy]
+  /v1/instruments:
+    get:
+      summary: Instrument master
+      responses:
+        "200":
+          $ref: "#/components/responses/Envelope"
+  /v1/market-bars:
+    get:
+      summary: Historical or current market bars
+      parameters:
+        - in: query
+          name: instrument_id
+          schema: { type: string }
+        - in: query
+          name: start
+          schema: { type: string, format: date }
+        - in: query
+          name: end
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          $ref: "#/components/responses/Envelope"
+  /v1/research/signals:
+    get:
+      summary: Research and quantitative signals
+      responses:
+        "200":
+          $ref: "#/components/responses/Envelope"
+  /v1/portfolios:
+    get:
+      summary: Portfolio identifiers and metadata
+      responses:
+        "200":
+          $ref: "#/components/responses/Envelope"
+  /v1/portfolios/{portfolio_id}/positions:
+    get:
+      summary: Portfolio positions
+      parameters:
+        - in: path
+          name: portfolio_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          $ref: "#/components/responses/Envelope"
+  /v1/portfolios/{portfolio_id}/valuations:
+    get:
+      summary: Portfolio NAV and valuation snapshots
+      parameters:
+        - in: path
+          name: portfolio_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          $ref: "#/components/responses/Envelope"
+  /v1/quant/strategies:
+    get:
+      summary: Quant strategy and backtest results
+      responses:
+        "200":
+          $ref: "#/components/responses/Envelope"
+  /v1/idx/issuers:
+    get:
+      summary: IDX issuer and corporate information
+      responses:
+        "200":
+          $ref: "#/components/responses/Envelope"
+  /v1/pevc/deals:
+    get:
+      summary: PE/VC deal and valuation scenarios
+      responses:
+        "200":
+          $ref: "#/components/responses/Envelope"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    Envelope:
+      description: Versioned payload with data provenance
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Envelope"
+  schemas:
+    Envelope:
+      type: object
+      required: [schema_version, data, meta]
+      properties:
+        schema_version:
+          type: string
+          const: "1.0"
+        data:
+          oneOf:
+            - type: object
+            - type: array
+              items: {}
+        meta:
+          type: object
+          required: [source, as_of, data_status]
+          properties:
+            source: { type: string }
+            as_of: { type: string, format: date-time }
+            data_status:
+              type: string
+              enum: [live, delayed, historical, snapshot, simulated]
+            currency: { type: string }
+            timezone: { type: string }
+            record_count: { type: integer, minimum: 0 }
+            checksum: { type: string }
