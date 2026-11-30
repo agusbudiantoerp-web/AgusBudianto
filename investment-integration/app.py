@@ -17,6 +17,7 @@ from core.analytics import (
     AnalyticsError,
     calculate_relative_risk,
     calculate_return_risk,
+    evaluate_portfolio_limits,
     parse_csv_upload,
     portfolio_snapshot,
     reconcile_nav,
@@ -172,6 +173,22 @@ elif page == "Portfolio & Risk Lab":
             st.dataframe(snapshot["holdings"], use_container_width=True, hide_index=True)
             st.dataframe(snapshot["sectors"], use_container_width=True, hide_index=True)
             st.caption("Price provenance counts: " + " · ".join(f"{k}: {v}" for k, v in snapshot["data_provenance_counts"].items()))
+            st.subheader("Configurable portfolio risk limits")
+            limit_cols = st.columns(4)
+            max_position = limit_cols[0].number_input("Max single position (%)", min_value=1.0, max_value=100.0, value=20.0, step=1.0)
+            max_sector = limit_cols[1].number_input("Max sector weight (%)", min_value=1.0, max_value=100.0, value=35.0, step=1.0)
+            max_dd = limit_cols[2].number_input("Max drawdown (%)", min_value=1.0, max_value=100.0, value=20.0, step=1.0)
+            max_vol = limit_cols[3].number_input("Max annual volatility (%)", min_value=1.0, max_value=200.0, value=30.0, step=1.0)
+            limit_result = evaluate_portfolio_limits(snapshot, max_position_weight_pct=max_position, max_sector_weight_pct=max_sector, max_drawdown_pct=max_dd, max_annual_volatility_pct=max_vol)
+            if limit_result["breach_count"]:
+                st.error(f"{limit_result['breach_count']} configured portfolio limit breach(es) detected.")
+                st.dataframe(limit_result["breaches"], use_container_width=True, hide_index=True)
+            else:
+                st.success("No holdings or sector concentration breaches against the configured thresholds.")
+            if limit_result["warnings"]:
+                st.warning("Some positions use historical or simulated price marks; validate provenance before relying on these results.")
+                st.dataframe(limit_result["warnings"], use_container_width=True, hide_index=True)
+            st.caption("Drawdown and volatility limits are evaluated when a return series is uploaded below. These controls are configurable monitoring, not regulatory compliance.")
             st.download_button("Export portfolio snapshot JSON", json.dumps(snapshot, indent=2), "portfolio_snapshot.json", "application/json")
         except AnalyticsError as exc:
             st.error(str(exc))
@@ -197,6 +214,10 @@ elif page == "Portfolio & Risk Lab":
             cols2[0].metric("Historical VaR 95%", metric_pct(float(risk["historical_var_95"])))
             cols2[1].metric("Historical CVaR 95%", metric_pct(float(risk["historical_cvar_95"])))
             cols2[2].metric("Observations", int(risk["observations"]))
+            limit_result = evaluate_portfolio_limits(snapshot if positions_file and prices_file else {"holdings": [], "sectors": []}, risk, max_position_weight_pct=20.0, max_sector_weight_pct=35.0, max_drawdown_pct=max_dd if positions_file and prices_file else 20.0, max_annual_volatility_pct=max_vol if positions_file and prices_file else 30.0)
+            if limit_result["breach_count"]:
+                st.error(f"Risk limit breaches including return-series metrics: {limit_result['breach_count']}")
+                st.dataframe(limit_result["breaches"], use_container_width=True, hide_index=True)
             cols3 = st.columns(4)
             cols3[0].metric("Sortino ratio", f"{float(risk['sortino_ratio']):.2f}")
             cols3[1].metric("Calmar ratio", f"{float(risk['calmar_ratio']):.2f}")
