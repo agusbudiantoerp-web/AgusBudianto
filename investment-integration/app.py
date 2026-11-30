@@ -18,6 +18,7 @@ from core.analytics import (
     calculate_relative_risk,
     calculate_return_risk,
     calculate_sector_stress,
+    calculate_unitized_nav,
     evaluate_portfolio_limits,
     parse_csv_upload,
     portfolio_snapshot,
@@ -274,8 +275,10 @@ elif page == "NAV Reconciliation":
     st.caption("Period NAV bridge from opening NAV and categorized events. This is a control calculation, not fund administration or investor accounting.")
     st.warning("Output is marked CALCULATED · UNVERIFIED. Independent administrator statements, bank/custody reconciliation, unit pricing and approval controls are still required.")
     st.download_button("Download NAV events CSV template", template_bytes("nav_events_template.csv"), "nav_events_template.csv", "text/csv")
-    opening_nav = st.number_input("Opening NAV", min_value=0.0, value=100000000.0, step=1000000.0, format="%.2f")
-    currency = st.selectbox("Reporting currency", ["IDR", "USD", "SGD", "EUR", "GBP"])
+    opening_cols = st.columns(3)
+    opening_nav = opening_cols[0].number_input("Opening NAV", min_value=0.01, value=100000000.0, step=1000000.0, format="%.2f")
+    opening_units = opening_cols[1].number_input("Opening units outstanding", min_value=0.01, value=10000000.0, step=100000.0, format="%.6f")
+    currency = opening_cols[2].selectbox("Reporting currency", ["IDR", "USD", "SGD", "EUR", "GBP"])
     nav_file = st.file_uploader("Upload period events CSV", type=["csv"], key="nav_events_csv")
     if nav_file:
         try:
@@ -284,12 +287,21 @@ elif page == "NAV Reconciliation":
             if event_currencies != {currency}:
                 raise AnalyticsError(f"All events must use reporting currency {currency}; no FX conversion is applied.")
             bridge = reconcile_nav(opening_nav, events)
+            unitized = calculate_unitized_nav(opening_nav, opening_units, events)
             st.subheader("NAV bridge")
             cols = st.columns(4)
             cols[0].metric("Opening NAV", f"{currency} {float(bridge['opening_nav']):,.2f}")
             cols[1].metric("Net movement", f"{currency} {float(bridge['net_movement']):,.2f}")
             cols[2].metric("Closing NAV", f"{currency} {float(bridge['closing_nav']):,.2f}")
             cols[3].metric("Events", bridge["event_count"])
+            st.subheader("Illustrative unitized NAV")
+            unit_cols = st.columns(4)
+            unit_cols[0].metric("Opening NAV / unit", f"{currency} {float(unitized['opening_nav_per_unit']):,.6f}")
+            unit_cols[1].metric("Closing NAV / unit", f"{currency} {float(unitized['closing_nav_per_unit']):,.6f}")
+            unit_cols[2].metric("Closing units", f"{float(unitized['closing_units']):,.6f}")
+            unit_cols[3].metric("Unit-price return", f"{float(unitized['unit_price_return_pct']):,.4f}%")
+            st.dataframe(unitized["ledger"], use_container_width=True, hide_index=True)
+            st.caption(unitized["methodology"])
             st.dataframe([
                 {"Movement": "Subscriptions", "Amount": bridge["subscriptions"]},
                 {"Movement": "Redemptions", "Amount": bridge["redemptions"]},
@@ -301,7 +313,7 @@ elif page == "NAV Reconciliation":
                 {"Movement": "Closing NAV", "Amount": bridge["closing_nav"]},
             ], use_container_width=True, hide_index=True)
             st.error("CALCULATED · UNVERIFIED — do not use as official NAV or investor statement without independent reconciliation and approval.")
-            st.download_button("Export NAV reconciliation JSON", json.dumps(bridge, indent=2), "nav_reconciliation.json", "application/json")
+            st.download_button("Export NAV reconciliation JSON", json.dumps({"nav_bridge": bridge, "unitized_nav": unitized}, indent=2), "nav_reconciliation.json", "application/json")
         except AnalyticsError as exc:
             st.error(str(exc))
 
