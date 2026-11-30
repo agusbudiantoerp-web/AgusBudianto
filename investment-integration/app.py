@@ -194,6 +194,12 @@ elif page == "Portfolio & Risk Lab":
             cols2[0].metric("Historical VaR 95%", metric_pct(float(risk["historical_var_95"])))
             cols2[1].metric("Historical CVaR 95%", metric_pct(float(risk["historical_cvar_95"])))
             cols2[2].metric("Observations", int(risk["observations"]))
+            cols3 = st.columns(4)
+            cols3[0].metric("Sortino ratio", f"{float(risk['sortino_ratio']):.2f}")
+            cols3[1].metric("Calmar ratio", f"{float(risk['calmar_ratio']):.2f}")
+            cols3[2].metric("Positive days", metric_pct(float(risk["positive_day_ratio"])))
+            cols3[3].metric("Worst day", metric_pct(float(risk["worst_day"])))
+            st.caption(f"Best day: {metric_pct(float(risk['best_day']))} · Annualized downside deviation: {metric_pct(float(risk['downside_deviation']))}")
             st.caption("Historical descriptive statistics only. They do not forecast future losses or establish regulatory capital adequacy.")
             st.download_button("Export risk metrics JSON", json.dumps(risk, indent=2), "portfolio_risk_metrics.json", "application/json")
         except AnalyticsError as exc:
