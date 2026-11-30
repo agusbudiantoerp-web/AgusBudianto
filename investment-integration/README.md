@@ -106,3 +106,8 @@ This foundation is not a regulated fund operating system, fund administrator, br
 ## Market data provenance gate (v0.13.0)
 
 The portfolio readiness gate accepts only the explicit data-status values `live`, `delayed`, `historical`, `snapshot`, and `simulated`. Unknown or misspelled statuses are blocked rather than being treated as fresh, trusted marks. A recognized status still requires a timezone-aware timestamp and a named source; delayed/historical and stale marks require review, while simulated marks block analytical readiness by default.
+
+
+## Analytical input and API timeout controls (v0.14.0)
+
+Historical risk calculations reject non-finite annual risk-free rates and rates at or below -100%. Read-only source API calls enforce a finite request timeout greater than zero and no longer than 60 seconds, preventing unbounded waits from configuration or caller input.
