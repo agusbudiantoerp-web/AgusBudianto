@@ -101,3 +101,8 @@ GitHub Actions validates manifest JSON, compiles the Python modules and runs uni
 5. Compliance, model validation, disaster recovery, penetration testing and independent audit
 
 This foundation is not a regulated fund operating system, fund administrator, broker OMS, custodian or investor portal. Production institutional readiness requires qualified legal, compliance, risk, operations and independent assurance review.
+
+
+## Market data provenance gate (v0.13.0)
+
+The portfolio readiness gate accepts only the explicit data-status values `live`, `delayed`, `historical`, `snapshot`, and `simulated`. Unknown or misspelled statuses are blocked rather than being treated as fresh, trusted marks. A recognized status still requires a timezone-aware timestamp and a named source; delayed/historical and stale marks require review, while simulated marks block analytical readiness by default.
