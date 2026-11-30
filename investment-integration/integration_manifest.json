@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.9.0",
-  "build_status": "portfolio_risk_benchmark_stress_and_unitized_nav_analytics",
+  "platform_version": "0.10.0",
+  "build_status": "deployment_runbook_and_institutional_analytics_foundation",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
