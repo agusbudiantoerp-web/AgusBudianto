@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.1.0",
-  "build_status": "foundation_portal_only",
+  "platform_version": "0.2.0",
+  "build_status": "read_only_adapter_framework_and_ci",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
@@ -13,7 +13,8 @@
       "source_path": "Projects/ai-equity-research-v2/ (deployment branch and entrypoint not yet confirmed)",
       "integration_status": "External link only · deployment mapping unverified",
       "data_boundary": "Independent Streamlit application and its existing database",
-      "next_adapter": "Read-only research, issuer, valuation and signal API with provenance"
+      "next_adapter": "Read-only research, issuer, valuation and signal API with provenance",
+      "description": "Fundamental and technical research, valuation models, investment theses, daily signals, portfolio risk and governance."
     },
     {
       "id": "tsfa_master_v15",
@@ -24,7 +25,8 @@
       "source_path": "time-series/TSFA_MASTER_APP.py and time-series/V1_5_TEMP_BACKUP/ (verify exact deployed V1.5 source)",
       "integration_status": "External link only · user-designated master deployment",
       "data_boundary": "Independent TSFA application and its existing portfolio store",
-      "next_adapter": "Read-only positions, cash flows, valuations, NAV and performance API"
+      "next_adapter": "Read-only positions, cash flows, valuations, NAV and performance API",
+      "description": "Portfolio construction, time-series analytics, performance measurement, drawdown and risk monitoring."
     },
     {
       "id": "quant_terminal",
@@ -35,7 +37,8 @@
       "source_path": "projects/quant-terminal/",
       "integration_status": "External static web application · browser-side Pyodide worker",
       "data_boundary": "Browser runtime and static data assets; live-feed capability not assumed",
-      "next_adapter": "Versioned strategy-result export and market-data provenance adapter"
+      "next_adapter": "Versioned strategy-result export and market-data provenance adapter",
+      "description": "Browser-based quantitative research terminal for strategy analysis, simulation and backtesting."
     },
     {
       "id": "idx_terminal",
@@ -46,7 +49,8 @@
       "source_path": "Projects/idx-terminal/",
       "integration_status": "External static web application · snapshot-based data path",
       "data_boundary": "GitHub Pages and scheduled/static data snapshots",
-      "next_adapter": "Issuer, ownership, corporate-action and market snapshot API with as-of timestamps"
+      "next_adapter": "Issuer, ownership, corporate-action and market snapshot API with as-of timestamps",
+      "description": "IDX-focused market terminal for listed issuers, market snapshots, ownership and corporate information."
     },
     {
       "id": "pevc_engine",
@@ -57,7 +61,8 @@
       "source_path": "pevc-terminal/",
       "integration_status": "External link only · calculation engine source inspected",
       "data_boundary": "Independent PE/VC Streamlit application and model workbooks",
-      "next_adapter": "Deal, cap-table, valuation scenario and investment committee export API"
+      "next_adapter": "Deal, cap-table, valuation scenario and investment committee export API",
+      "description": "Private equity and venture capital analysis covering DCF, trading comparables, LBO, venture scenarios and cap tables."
     }
   ],
   "shared_services": {
