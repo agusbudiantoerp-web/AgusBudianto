@@ -16,6 +16,7 @@ from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_
 from core.governance import evaluate_data_governance
 from core.funds import consolidate_fund_exposure
 from core.mandates import evaluate_fund_mandates
+from core.normalization import NormalizationError, normalize_source_payload
 from core.analytics import (
     AnalyticsError,
     calculate_relative_risk,
@@ -440,15 +441,29 @@ elif page == "Read-only Data API":
             payload = read_only_get(source_id, resource, query=query, path_params=path_params)
             st.success("Source API contract validated.")
             st.json(payload.get("meta", {}))
-            st.subheader("Data preview")
-            st.json(payload.get("data"))
+            canonical_resources = {"instruments", "market-bars", "research/signals", "portfolios/positions", "portfolios/valuations"}
+            if resource in canonical_resources:
+                canonical = normalize_source_payload(source_id, resource, payload)
+                st.subheader("Canonical normalized records")
+                st.caption(f"{canonical['record_count']} record(s) · {canonical['normalization_status']} · canonical schema {canonical['schema_version']}")
+                st.dataframe(canonical["records"], use_container_width=True, hide_index=True)
+                st.download_button(
+                    "Download canonical normalized records",
+                    json.dumps(canonical, indent=2),
+                    f"{source_id}_{resource.replace('/', '_')}_canonical.json",
+                    "application/json",
+                )
+            else:
+                st.subheader("Raw source data preview")
+                st.json(payload.get("data"))
+                st.info("This resource has passed the API envelope contract but does not yet have a canonical financial record model.")
             st.download_button(
-                "Download normalized API response",
+                "Download validated source envelope",
                 json.dumps(payload, indent=2),
-                f"{source_id}_{resource.replace('/', '_')}.json",
+                f"{source_id}_{resource.replace('/', '_')}_envelope.json",
                 "application/json",
             )
-        except ReadOnlyAPIError as exc:
+        except (ReadOnlyAPIError, NormalizationError) as exc:
             st.error(str(exc))
     st.markdown("**Required response envelope**")
     st.code("""{
