@@ -170,7 +170,12 @@ def calculate_return_risk(return_rows: list[dict[str, Any]], risk_free_rate_annu
     daily_vol = statistics.stdev(values)
     annual_vol = daily_vol * math.sqrt(252)
     annual_return = wealth ** (252 / len(values)) - 1
-    sharpe = ((mean_daily - risk_free_rate_annual / 252) / daily_vol * math.sqrt(252)) if daily_vol else 0.0
+    daily_rf = risk_free_rate_annual / 252
+    sharpe = ((mean_daily - daily_rf) / daily_vol * math.sqrt(252)) if daily_vol else 0.0
+    downside = [min(value - daily_rf, 0.0) for value in values]
+    downside_deviation = math.sqrt(sum(value * value for value in downside) / len(downside)) * math.sqrt(252)
+    sortino = ((mean_daily - daily_rf) * 252 / downside_deviation) if downside_deviation else 0.0
+    calmar = annual_return / max_drawdown if max_drawdown else 0.0
     ordered = sorted(values)
     cutoff = max(1, math.ceil(len(ordered) * 0.05))
     tail = ordered[:cutoff]
@@ -179,6 +184,9 @@ def calculate_return_risk(return_rows: list[dict[str, Any]], risk_free_rate_annu
     return {
         "observations": len(values), "annualized_return": annual_return,
         "annualized_volatility": annual_vol, "sharpe_ratio": sharpe,
+        "sortino_ratio": sortino, "downside_deviation": downside_deviation,
+        "calmar_ratio": calmar, "positive_day_ratio": sum(value > 0 for value in values) / len(values),
+        "best_day": max(values), "worst_day": min(values),
         "max_drawdown": max_drawdown, "historical_var_95": var_95,
         "historical_cvar_95": cvar_95, "ending_growth_of_1": wealth,
     }
