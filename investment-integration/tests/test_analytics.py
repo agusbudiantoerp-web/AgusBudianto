@@ -34,10 +34,10 @@ class AnalyticsTests(unittest.TestCase):
 
     def test_nav_bridge(self):
         result = reconcile_nav("1000", [
-            {"event_id":"1","event_type":"subscription","amount":"500"},
-            {"event_id":"2","event_type":"redemption","amount":"100"},
-            {"event_id":"3","event_type":"realized_pnl","amount":"50"},
-            {"event_id":"4","event_type":"expense","amount":"10"},
+            {"event_id":"1","event_type":"subscription","amount":"500","currency":"IDR","effective_at":"2026-11-30T09:00:00+07:00","source":"admin"},
+            {"event_id":"2","event_type":"redemption","amount":"100","currency":"IDR","effective_at":"2026-11-30T10:00:00+07:00","source":"admin"},
+            {"event_id":"3","event_type":"realized_pnl","amount":"50","currency":"IDR","effective_at":"2026-11-30T11:00:00+07:00","source":"ledger"},
+            {"event_id":"4","event_type":"expense","amount":"10","currency":"IDR","effective_at":"2026-11-30T12:00:00+07:00","source":"ledger"},
         ])
         self.assertEqual(result["closing_nav"], "1440")
         self.assertEqual(result["reconciliation_status"], "calculated_unverified")
@@ -45,7 +45,7 @@ class AnalyticsTests(unittest.TestCase):
     def test_duplicate_event_rejected(self):
         with self.assertRaises(AnalyticsError):
             reconcile_nav(100, [
-                {"event_id":"x","event_type":"income","amount":5},
+                {"event_id":"x","event_type":"income","amount":5,"currency":"IDR","effective_at":"2026-11-30T09:00:00Z","source":"ledger"},
                 {"event_id":"x","event_type":"income","amount":5},
             ])
 
