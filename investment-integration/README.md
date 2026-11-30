@@ -111,3 +111,8 @@ The portfolio readiness gate accepts only the explicit data-status values `live`
 ## Analytical input and API timeout controls (v0.14.0)
 
 Historical risk calculations reject non-finite annual risk-free rates and rates at or below -100%. Read-only source API calls enforce a finite request timeout greater than zero and no longer than 60 seconds, preventing unbounded waits from configuration or caller input.
+
+
+## Portfolio governance validation (v0.15.0)
+
+The analytical readiness gate validates the snapshot and holdings structure, requires a non-negative integer mark-age policy, and rejects malformed, negative, fractional or boolean risk-breach counts. Findings are retained per ticker rather than collapsed solely by finding code, so a portfolio report shows each affected holding. These controls validate inputs; they do not certify investment suitability or regulatory compliance.
