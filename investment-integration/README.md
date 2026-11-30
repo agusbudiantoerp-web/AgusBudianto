@@ -60,7 +60,7 @@ Statuses are **BLOCKED**, **REVIEW_REQUIRED** and **ANALYTICS_READY**. The last 
 
 ## NAV Reconciliation
 
-The period bridge supports subscriptions, redemptions, realized/unrealized P&L, realized/unrealized losses, income and expenses. An additional illustrative unitization ledger issues/cancels units at each event-time NAV per unit and reports closing units, closing NAV per unit and unit-price return. All event amounts are positive magnitudes; event type determines direction. Event IDs must be unique and each event must include currency, source and a timezone-aware effective timestamp. All events must use the selected reporting currency; no FX conversion is performed.
+The period bridge supports subscriptions, redemptions, realized/unrealized P&L, realized/unrealized losses, income and expenses. It rejects mixed-currency event batches until a separately validated FX conversion policy is implemented. An additional illustrative unitization ledger issues/cancels units at each event-time NAV per unit and reports closing units, closing NAV per unit and unit-price return. All event amounts are positive magnitudes; event type determines direction. Event IDs must be unique and each event must include currency, source and a timezone-aware effective timestamp. All events must use the selected reporting currency; no FX conversion is performed.
 
 The unitization is a simplified analytical illustration, not official unitized NAV, investor capital accounting, fee equalization, swing pricing, multi-class accounting, official NAV production or independent reconciliation. Outputs are intentionally labeled unverified.
 
