@@ -1,0 +1,209 @@
+from __future__ import annotations
+
+import csv
+import io
+import math
+import statistics
+from collections import defaultdict
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+
+class AnalyticsError(ValueError):
+    """Raised when imported portfolio or fund data is incomplete or inconsistent."""
+
+
+def _d(value: Any, field: str, *, positive: bool = False, non_negative: bool = False) -> Decimal:
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise AnalyticsError(f"{field} must be numeric") from exc
+    if not result.is_finite():
+        raise AnalyticsError(f"{field} must be finite")
+    if positive and result <= 0:
+        raise AnalyticsError(f"{field} must be greater than zero")
+    if non_negative and result < 0:
+        raise AnalyticsError(f"{field} cannot be negative")
+    return result
+
+
+def parse_csv_upload(content: bytes, required_columns: set[str]) -> list[dict[str, str]]:
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise AnalyticsError("CSV must be UTF-8 encoded") from exc
+    reader = csv.DictReader(io.StringIO(text))
+    headers = set(reader.fieldnames or [])
+    missing = required_columns - headers
+    if missing:
+        raise AnalyticsError("Missing required CSV columns: " + ", ".join(sorted(missing)))
+    rows = [{str(k): (v or "").strip() for k, v in row.items() if k is not None} for row in reader]
+    if not rows:
+        raise AnalyticsError("CSV contains a header but no data rows")
+    return rows
+
+
+def portfolio_snapshot(position_rows: list[dict[str, Any]], price_rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Value one-currency portfolio positions against explicit price marks; no FX is implied."""
+    prices: dict[str, dict[str, Any]] = {}
+    for row in price_rows:
+        instrument = str(row.get("instrument_id", "")).strip()
+        if not instrument:
+            raise AnalyticsError("Every price row requires instrument_id")
+        if instrument in prices:
+            raise AnalyticsError(f"Duplicate price mark for {instrument}")
+        price = _d(row.get("price"), f"{instrument}.price", non_negative=True)
+        currency = str(row.get("currency", "")).strip().upper()
+        status = str(row.get("data_status", "")).strip().lower()
+        if not currency:
+            raise AnalyticsError(f"{instrument} price mark requires currency")
+        if status not in {"live", "delayed", "historical", "snapshot", "simulated"}:
+            raise AnalyticsError(f"{instrument} has unsupported data_status")
+        prices[instrument] = {**row, "price_value": price, "currency_value": currency, "status_value": status}
+
+    output = []
+    currencies: set[str] = set()
+    portfolios: set[str] = set()
+    total_market = Decimal("0")
+    total_cost = Decimal("0")
+    sector_values: dict[str, Decimal] = defaultdict(Decimal)
+    provenance: dict[str, int] = defaultdict(int)
+    for row in position_rows:
+        portfolio = str(row.get("portfolio_id", "")).strip()
+        instrument = str(row.get("instrument_id", "")).strip()
+        ticker = str(row.get("ticker", "")).strip().upper()
+        if not portfolio or not instrument or not ticker:
+            raise AnalyticsError("Each position requires portfolio_id, instrument_id and ticker")
+        if instrument not in prices:
+            raise AnalyticsError(f"Missing price mark for {instrument}")
+        qty = _d(row.get("quantity"), f"{ticker}.quantity", positive=True)
+        cost = _d(row.get("cost_basis"), f"{ticker}.cost_basis", non_negative=True)
+        mark = prices[instrument]
+        currency = str(row.get("currency", "")).strip().upper()
+        if not currency or currency != mark["currency_value"]:
+            raise AnalyticsError(f"Currency mismatch for {ticker}; FX conversion is not performed")
+        currencies.add(currency)
+        portfolios.add(portfolio)
+        market_value = qty * mark["price_value"]
+        cost_value = qty * cost
+        pnl = market_value - cost_value
+        total_market += market_value
+        total_cost += cost_value
+        sector = str(row.get("sector", "")).strip() or "Unclassified"
+        sector_values[sector] += market_value
+        provenance[mark["status_value"]] += 1
+        output.append({
+            "portfolio_id": portfolio, "ticker": ticker, "instrument_id": instrument,
+            "quantity": str(qty), "currency": currency, "sector": sector,
+            "mark_price": str(mark["price_value"]), "market_value": str(market_value),
+            "cost_value": str(cost_value), "unrealized_pnl": str(pnl),
+            "weight_pct": "0" if total_market == 0 else str((market_value / total_market) * 100),
+            "price_as_of": str(mark.get("as_of", "")), "price_source": str(mark.get("source", "")),
+            "data_status": mark["status_value"],
+        })
+
+    if len(portfolios) != 1:
+        raise AnalyticsError("Upload exactly one portfolio per snapshot")
+    if len(currencies) != 1:
+        raise AnalyticsError("Mixed-currency portfolio detected; configure validated FX conversion first")
+    if total_market <= 0:
+        raise AnalyticsError("Total portfolio market value must be greater than zero")
+    for item in output:
+        item["weight_pct"] = str(Decimal(item["market_value"]) / total_market * 100)
+    sectors = [
+        {"sector": name, "market_value": str(value), "weight_pct": str(value / total_market * 100)}
+        for name, value in sorted(sector_values.items(), key=lambda item: item[1], reverse=True)
+    ]
+    return {
+        "portfolio_id": next(iter(portfolios)),
+        "currency": next(iter(currencies)),
+        "market_value": str(total_market),
+        "cost_value": str(total_cost),
+        "unrealized_pnl": str(total_market - total_cost),
+        "holdings": output,
+        "sectors": sectors,
+        "data_provenance_counts": dict(provenance),
+    }
+
+
+def calculate_return_risk(return_rows: list[dict[str, Any]], risk_free_rate_annual: float = 0.0) -> dict[str, float | int]:
+    """Calculate descriptive historical risk from decimal daily returns (0.01 = +1%)."""
+    if len(return_rows) < 2:
+        raise AnalyticsError("At least two daily return observations are required")
+    parsed: list[tuple[str, float]] = []
+    for row in return_rows:
+        date = str(row.get("date", "")).strip()
+        if not date:
+            raise AnalyticsError("Every return row requires date")
+        try:
+            value = float(row.get("daily_return"))
+        except (TypeError, ValueError) as exc:
+            raise AnalyticsError(f"Invalid daily_return on {date}") from exc
+        if not math.isfinite(value) or value <= -1:
+            raise AnalyticsError(f"daily_return on {date} must be finite and greater than -100%")
+        parsed.append((date, value))
+    parsed.sort(key=lambda item: item[0])
+    if len({date for date, _ in parsed}) != len(parsed):
+        raise AnalyticsError("Duplicate return dates are not allowed")
+    values = [value for _, value in parsed]
+    wealth = 1.0
+    peak = 1.0
+    max_drawdown = 0.0
+    for value in values:
+        wealth *= 1 + value
+        peak = max(peak, wealth)
+        max_drawdown = max(max_drawdown, (peak - wealth) / peak)
+    mean_daily = statistics.mean(values)
+    daily_vol = statistics.stdev(values)
+    annual_vol = daily_vol * math.sqrt(252)
+    annual_return = wealth ** (252 / len(values)) - 1
+    sharpe = ((mean_daily - risk_free_rate_annual / 252) / daily_vol * math.sqrt(252)) if daily_vol else 0.0
+    ordered = sorted(values)
+    cutoff = max(1, math.ceil(len(ordered) * 0.05))
+    tail = ordered[:cutoff]
+    var_95 = max(0.0, -tail[-1])
+    cvar_95 = max(0.0, -statistics.mean(tail))
+    return {
+        "observations": len(values), "annualized_return": annual_return,
+        "annualized_volatility": annual_vol, "sharpe_ratio": sharpe,
+        "max_drawdown": max_drawdown, "historical_var_95": var_95,
+        "historical_cvar_95": cvar_95, "ending_growth_of_1": wealth,
+    }
+
+
+def reconcile_nav(opening_nav: Any, event_rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Period NAV bridge. Amounts are positive magnitudes; event_type determines sign."""
+    opening = _d(opening_nav, "opening_nav", non_negative=True)
+    signs = {
+        "subscription": 1, "redemption": -1, "realized_pnl": 1,
+        "unrealized_pnl": 1, "income": 1, "expense": -1,
+    }
+    totals: dict[str, Decimal] = defaultdict(Decimal)
+    seen: set[str] = set()
+    for row in event_rows:
+        event_id = str(row.get("event_id", "")).strip()
+        event_type = str(row.get("event_type", "")).strip().lower()
+        if not event_id or event_id in seen:
+            raise AnalyticsError("Each NAV event requires a unique event_id")
+        seen.add(event_id)
+        if event_type not in signs:
+            raise AnalyticsError(f"Unsupported NAV event_type: {event_type}")
+        amount = _d(row.get("amount"), f"{event_id}.amount", non_negative=True)
+        totals[event_type] += amount * signs[event_type]
+    net_movement = sum(totals.values(), Decimal("0"))
+    closing = opening + net_movement
+    if closing < 0:
+        raise AnalyticsError("Closing NAV cannot be negative; investigate source events")
+    return {
+        "opening_nav": str(opening),
+        "subscriptions": str(totals["subscription"]),
+        "redemptions": str(-totals["redemption"]),
+        "realized_pnl": str(totals["realized_pnl"]),
+        "unrealized_pnl": str(totals["unrealized_pnl"]),
+        "income": str(totals["income"]),
+        "expenses": str(-totals["expense"]),
+        "net_movement": str(net_movement),
+        "closing_nav": str(closing),
+        "event_count": len(event_rows),
+        "reconciliation_status": "calculated_unverified",
+    }
