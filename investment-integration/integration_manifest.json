@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
   "platform_version": "0.9.0",
-  "build_status": "unitized_nav_event_pricing_and_fund_flow_analytics",
+  "build_status": "portfolio_risk_benchmark_stress_and_unitized_nav_analytics",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
