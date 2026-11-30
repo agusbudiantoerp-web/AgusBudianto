@@ -46,6 +46,17 @@ class SourceImportTests(unittest.TestCase):
             import_source_file("instruments.csv", duplicate, "idx_terminal", "instruments",
                                "2026-11-30T09:00:00Z", "historical")
 
+    def test_rejects_malformed_json_envelope_metadata_and_scalar_data(self):
+        malformed = [
+            {"schema_version": "1.0", "data": [], "meta": None},
+            {"schema_version": "1.0", "data": "scalar",
+             "meta": {"source": "idx_terminal", "as_of": "2026-11-30T09:00:00Z", "data_status": "historical"}},
+        ]
+        for payload in malformed:
+            with self.subTest(payload=payload), self.assertRaises(ImportError):
+                import_source_file("bad.json", json.dumps(payload).encode(),
+                                   "idx_terminal", "instruments")
+
     def test_rejects_unknown_source_oversized_and_unsupported_file(self):
         with self.assertRaises(ImportError):
             import_source_file("x.csv", self.csv_bytes(), "unknown", "instruments",
