@@ -380,3 +380,67 @@ def evaluate_portfolio_limits(
         "limits": limits,
         "disclaimer": "Operator-configured monitoring only; not a regulatory, mandate or investment suitability determination.",
     }
+
+
+def calculate_sector_stress(
+    snapshot: dict[str, Any],
+    shock_rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Apply transparent sector price shocks to a single-currency snapshot."""
+    if not shock_rows:
+        raise AnalyticsError("At least one sector shock is required")
+    market_value = _d(snapshot.get("market_value"), "market_value", positive=True)
+    currency = str(snapshot.get("currency", "")).strip().upper()
+    if not currency:
+        raise AnalyticsError("Portfolio snapshot requires a reporting currency")
+    holdings = snapshot.get("holdings", [])
+    if not holdings:
+        raise AnalyticsError("Portfolio snapshot has no holdings")
+    scenarios: dict[str, dict[str, float]] = defaultdict(dict)
+    for row in shock_rows:
+        scenario = str(row.get("scenario", "")).strip()
+        sector = str(row.get("sector", "")).strip()
+        if not scenario or not sector:
+            raise AnalyticsError("Every shock row requires scenario and sector")
+        try:
+            shock = float(row.get("shock_pct"))
+        except (TypeError, ValueError) as exc:
+            raise AnalyticsError(f"Invalid shock_pct for {scenario}/{sector}") from exc
+        if not math.isfinite(shock) or shock < -100 or shock > 500:
+            raise AnalyticsError("shock_pct must be between -100 and +500")
+        if sector in scenarios[scenario]:
+            raise AnalyticsError(f"Duplicate sector shock for {scenario}/{sector}")
+        scenarios[scenario][sector] = shock / 100.0
+    results = []
+    for scenario, shocks in sorted(scenarios.items()):
+        impact = Decimal("0")
+        contributors = []
+        for holding in holdings:
+            sector = str(holding.get("sector", "")).strip() or "Unclassified"
+            value = _d(holding.get("market_value"), f"{holding.get('ticker', 'holding')}.market_value", non_negative=True)
+            shock = shocks.get(sector, 0.0)
+            pnl = value * Decimal(str(shock))
+            impact += pnl
+            contributors.append({
+                "ticker": str(holding.get("ticker", "unknown")),
+                "sector": sector,
+                "shock_pct": shock * 100,
+                "estimated_pnl": str(pnl),
+            })
+        stressed_nav = market_value + impact
+        results.append({
+            "scenario": scenario,
+            "currency": currency,
+            "base_nav": str(market_value),
+            "estimated_pnl": str(impact),
+            "stressed_nav": str(stressed_nav),
+            "portfolio_return_pct": float(impact / market_value * 100),
+            "contributors": sorted(contributors, key=lambda item: Decimal(item["estimated_pnl"])),
+            "unshocked_sectors_assumed": "0% price move",
+        })
+    return {
+        "scenario_count": len(results),
+        "results": results,
+        "methodology": "Static first-order sector price shocks applied to current marked market values; no correlations, liquidity, convexity, FX, derivatives, flows or rebalancing are modeled.",
+        "status": "ILLUSTRATIVE_STRESS_NOT_FORECAST",
+    }
