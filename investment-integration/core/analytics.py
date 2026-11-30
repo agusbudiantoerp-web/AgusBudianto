@@ -239,3 +239,72 @@ def reconcile_nav(opening_nav: Any, event_rows: list[dict[str, Any]]) -> dict[st
         "event_count": len(event_rows),
         "reconciliation_status": "calculated_unverified",
     }
+
+
+def calculate_relative_risk(
+    portfolio_rows: list[dict[str, Any]],
+    benchmark_rows: list[dict[str, Any]],
+) -> dict[str, float | int]:
+    """Compare portfolio and benchmark daily decimal returns on matching dates."""
+    def series(rows: list[dict[str, Any]], label: str) -> dict[str, float]:
+        if len(rows) < 2:
+            raise AnalyticsError(f"{label} requires at least two observations")
+        output: dict[str, float] = {}
+        for row in rows:
+            date = str(row.get("date", "")).strip()
+            if not date:
+                raise AnalyticsError(f"{label} contains a row without date")
+            try:
+                datetime.strptime(date, "%Y-%m-%d")
+                value = float(row.get("daily_return"))
+            except (TypeError, ValueError) as exc:
+                raise AnalyticsError(f"{label} has an invalid date or daily_return on {date}") from exc
+            if not math.isfinite(value) or value <= -1:
+                raise AnalyticsError(f"{label} daily_return on {date} must be finite and greater than -100%")
+            if date in output:
+                raise AnalyticsError(f"{label} contains duplicate date {date}")
+            output[date] = value
+        return output
+
+    portfolio = series(portfolio_rows, "Portfolio returns")
+    benchmark = series(benchmark_rows, "Benchmark returns")
+    dates = sorted(set(portfolio) & set(benchmark))
+    if len(dates) < 2:
+        raise AnalyticsError("Portfolio and benchmark must share at least two return dates")
+    p = [portfolio[date] for date in dates]
+    b = [benchmark[date] for date in dates]
+    active = [pv - bv for pv, bv in zip(p, b)]
+    benchmark_variance = statistics.variance(b)
+    portfolio_variance = statistics.variance(p)
+    beta = statistics.covariance(p, b) / benchmark_variance if benchmark_variance else 0.0
+    correlation = statistics.correlation(p, b) if benchmark_variance and portfolio_variance else 0.0
+    tracking_error = statistics.stdev(active) * math.sqrt(252)
+    information_ratio = statistics.mean(active) * 252 / tracking_error if tracking_error else 0.0
+
+    def annualized(values: list[float]) -> float:
+        growth = math.prod(1 + value for value in values)
+        return growth ** (252 / len(values)) - 1
+
+    up = [index for index, value in enumerate(b) if value > 0]
+    down = [index for index, value in enumerate(b) if value < 0]
+    up_capture = (
+        statistics.mean(p[index] for index in up) / statistics.mean(b[index] for index in up)
+        if up and statistics.mean(b[index] for index in up) else 0.0
+    )
+    down_capture = (
+        statistics.mean(p[index] for index in down) / statistics.mean(b[index] for index in down)
+        if down and statistics.mean(b[index] for index in down) else 0.0
+    )
+    return {
+        "observations": len(dates),
+        "unmatched_portfolio_dates": len(set(portfolio) - set(benchmark)),
+        "unmatched_benchmark_dates": len(set(benchmark) - set(portfolio)),
+        "beta": beta,
+        "correlation": correlation,
+        "r_squared": correlation * correlation,
+        "annualized_active_return": annualized(p) - annualized(b),
+        "tracking_error": tracking_error,
+        "information_ratio": information_ratio,
+        "up_capture": up_capture,
+        "down_capture": down_capture,
+    }
