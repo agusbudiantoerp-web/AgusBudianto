@@ -203,7 +203,7 @@ class FundLedgerEvent:
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> "FundLedgerEvent":
         event_type = _required_text(payload, "event_type").lower()
-        allowed = {"subscription", "redemption", "realized_pnl", "unrealized_pnl", "income", "expense"}
+        allowed = {"subscription", "redemption", "realized_pnl", "unrealized_pnl", "realized_loss", "unrealized_loss", "income", "expense"}
         if event_type not in allowed:
             raise ContractError("event_type is not supported")
         return cls(
