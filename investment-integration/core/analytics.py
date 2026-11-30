@@ -4,6 +4,7 @@ import csv
 import io
 import math
 import statistics
+from datetime import datetime
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -55,8 +56,16 @@ def portfolio_snapshot(position_rows: list[dict[str, Any]], price_rows: list[dic
         price = _d(row.get("price"), f"{instrument}.price", non_negative=True)
         currency = str(row.get("currency", "")).strip().upper()
         status = str(row.get("data_status", "")).strip().lower()
-        if not currency:
-            raise AnalyticsError(f"{instrument} price mark requires currency")
+        as_of = str(row.get("as_of", "")).strip()
+        source = str(row.get("source", "")).strip()
+        if not currency or not source or not as_of:
+            raise AnalyticsError(f"{instrument} price mark requires currency, as_of and source")
+        try:
+            parsed_as_of = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise AnalyticsError(f"{instrument} as_of must be ISO-8601") from exc
+        if parsed_as_of.tzinfo is None:
+            raise AnalyticsError(f"{instrument} as_of must include a timezone")
         if status not in {"live", "delayed", "historical", "snapshot", "simulated"}:
             raise AnalyticsError(f"{instrument} has unsupported data_status")
         prices[instrument] = {**row, "price_value": price, "currency_value": currency, "status_value": status}
@@ -141,6 +150,10 @@ def calculate_return_risk(return_rows: list[dict[str, Any]], risk_free_rate_annu
             raise AnalyticsError(f"Invalid daily_return on {date}") from exc
         if not math.isfinite(value) or value <= -1:
             raise AnalyticsError(f"daily_return on {date} must be finite and greater than -100%")
+        try:
+            datetime.strptime(date, "%Y-%m-%d")
+        except ValueError as exc:
+            raise AnalyticsError(f"date must use YYYY-MM-DD format: {date}") from exc
         parsed.append((date, value))
     parsed.sort(key=lambda item: item[0])
     if len({date for date, _ in parsed}) != len(parsed):
@@ -189,6 +202,17 @@ def reconcile_nav(opening_nav: Any, event_rows: list[dict[str, Any]]) -> dict[st
         if event_type not in signs:
             raise AnalyticsError(f"Unsupported NAV event_type: {event_type}")
         amount = _d(row.get("amount"), f"{event_id}.amount", non_negative=True)
+        effective_at = str(row.get("effective_at", "")).strip()
+        source = str(row.get("source", "")).strip()
+        currency = str(row.get("currency", "")).strip().upper()
+        if not effective_at or not source or not currency:
+            raise AnalyticsError(f"{event_id} requires effective_at, source and currency")
+        try:
+            parsed_at = datetime.fromisoformat(effective_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise AnalyticsError(f"{event_id}.effective_at must be ISO-8601") from exc
+        if parsed_at.tzinfo is None:
+            raise AnalyticsError(f"{event_id}.effective_at must include a timezone")
         totals[event_type] += amount * signs[event_type]
     net_movement = sum(totals.values(), Decimal("0"))
     closing = opening + net_movement
