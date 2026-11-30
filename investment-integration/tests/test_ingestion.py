@@ -18,7 +18,7 @@ class SourceImportTests(unittest.TestCase):
             "2026-11-30T09:00:00Z", "historical",
         )
         self.assertEqual(result["record_count"], 1)
-        self.assertEqual(result["records"][0]["source"], "idx_terminal")
+        self.assertEqual(result["source_id"], "idx_terminal")
         self.assertEqual(result["import_mode"], "csv_with_operator_provenance")
 
     def test_json_envelope_import(self):
