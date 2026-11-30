@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.16.0",
-  "build_status": "multi_fund_exposure_workspace",
+  "platform_version": "0.17.0",
+  "build_status": "fund_mandate_monitoring",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
