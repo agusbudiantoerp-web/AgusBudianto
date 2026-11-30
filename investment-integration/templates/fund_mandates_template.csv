@@ -1,0 +1,5 @@
+fund_id,limit_type,limit_key,max_weight_pct
+FUND-A,issuer,BBCA,20
+FUND-A,sector,Banking,35
+FUND-B,issuer,MSFT,25
+FUND-B,currency,USD,100

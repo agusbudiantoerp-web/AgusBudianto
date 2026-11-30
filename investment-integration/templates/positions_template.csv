@@ -1,0 +1,2 @@
+portfolio_id,instrument_id,ticker,quantity,cost_basis,currency,sector
+DEMO-FUND,IDX:BBCA,BBCA,100,8000,IDR,Banks
