@@ -350,7 +350,7 @@ def calculate_unitized_nav(
         "closing_nav": str(nav),
         "closing_units": str(units),
         "closing_nav_per_unit": str(closing_price),
-        "unit_price_return_pct": str((closing_price / (opening_nav_value / opening_units_value) - 1) * 100),
+        "unit_price_return_pct": format(((closing_price / (opening_nav_value / opening_units_value) - 1) * 100).normalize(), "f"),
         "event_count": len(ledger),
         "ledger": ledger,
         "reconciliation_status": "calculated_unverified",
