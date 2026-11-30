@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.27.0",
-  "build_status": "operator_attested_canonical_mapping_preview",
+  "platform_version": "0.28.0",
+  "build_status": "append_only_hash_chained_local_event_journal",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
@@ -71,13 +71,13 @@
     }
   ],
   "shared_services": {
-    "database": "Not connected",
+    "database": "No managed database connected; explicit local SQLite event journal available for single-host deployments only",
     "authentication": "Not federated",
     "market_data": "No unified feed",
-    "event_bus": "Not implemented",
+    "event_bus": "Local SQLite append-only hash-chained event journal implemented; distributed event bus not implemented",
     "order_execution": "Disabled",
     "fund_accounting": "Not implemented",
     "source_normalization": "Canonical record normalization for instruments, market bars, research signals, portfolio positions and valuations; source data remains independently hosted.; session-scoped unified dashboard, allowlisted legacy GET diagnostics, and bounded observed JSON schema profiles; legacy payloads remain raw-only, unmapped, and excluded from canonical datasets; session-only operator mapping proposals based on observed paths, with no automatic transformation or ingestion; controlled execution of approved mappings against observed legacy payloads, canonical contract validation, explicit operator metadata/semantic attestations, and session-only dashboard promotion; legacy provenance remains unverified",
-    "source_ingestion": "Session-only CSV and versioned JSON import with canonical normalization, explicit provenance, duplicate-key checks and bounded upload sizes.; successful imports and read-only API normalizations feed the session-scoped unified dashboard"
+    "source_ingestion": "Session-only CSV and versioned JSON import with canonical normalization, explicit provenance, duplicate-key checks and bounded upload sizes.; successful imports and read-only API normalizations feed the session-scoped unified dashboard. A separate local SQLite append-only event journal supports hash-chain verification; it is not yet wired into application workflows and is not durable on ephemeral cloud filesystems."
   }
 }
