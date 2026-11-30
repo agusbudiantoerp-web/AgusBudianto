@@ -47,6 +47,13 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(result["closing_nav"], "1440")
         self.assertEqual(result["reconciliation_status"], "calculated_unverified")
 
+    def test_nav_bridge_rejects_mixed_currency_events(self):
+        with self.assertRaisesRegex(AnalyticsError, "one currency"):
+            reconcile_nav(1000, [
+                {"event_id":"usd","event_type":"income","amount":"10","currency":"USD","effective_at":"2026-11-30T09:00:00Z","source":"ledger"},
+                {"event_id":"idr","event_type":"expense","amount":"5","currency":"IDR","effective_at":"2026-11-30T10:00:00Z","source":"ledger"},
+            ])
+
     def test_duplicate_event_rejected(self):
         with self.assertRaises(AnalyticsError):
             reconcile_nav(100, [
