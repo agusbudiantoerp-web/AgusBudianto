@@ -18,8 +18,8 @@ class AnalyticsTests(unittest.TestCase):
             portfolio_snapshot(
                 [{"portfolio_id":"F","instrument_id":"A","ticker":"A","quantity":1,"cost_basis":1,"currency":"USD"},
                  {"portfolio_id":"F","instrument_id":"B","ticker":"B","quantity":1,"cost_basis":1,"currency":"IDR"}],
-                [{"instrument_id":"A","price":1,"currency":"USD","data_status":"snapshot"},
-                 {"instrument_id":"B","price":1,"currency":"IDR","data_status":"snapshot"}],
+                [{"instrument_id":"A","price":1,"currency":"USD","as_of":"2026-11-30T09:00:00Z","source":"test","data_status":"snapshot"},
+                 {"instrument_id":"B","price":1,"currency":"IDR","as_of":"2026-11-30T09:00:00Z","source":"test","data_status":"snapshot"}],
             )
 
     def test_risk_metrics(self):
