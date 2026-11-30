@@ -1,6 +1,6 @@
 # Integrated Investment Platform
 
-An isolated Streamlit workspace that brings five existing investment applications into one navigation layer and adds portfolio analytics, historical risk metrics (Sharpe, Sortino, Calmar, downside deviation, drawdown, VaR/CVaR), a period NAV bridge, canonical data contracts, a versioned read-only API client/console, adapter health checks and automated CI.
+An isolated Streamlit workspace that brings five existing investment applications into one navigation layer and adds portfolio analytics, historical risk metrics (Sharpe, Sortino, Calmar, downside deviation, drawdown, VaR/CVaR), a period NAV bridge, illustrative unitized NAV event pricing, canonical data contracts, a versioned read-only API client/console, adapter health checks and automated CI.
 
 ## Isolation and safety
 
@@ -50,9 +50,9 @@ No FX conversion is implied. Mixed-currency portfolios are rejected until a sepa
 
 ## NAV Reconciliation
 
-The period bridge supports subscriptions, redemptions, realized/unrealized P&L, income and expenses. Event IDs must be unique and each event must include currency, source and a timezone-aware effective timestamp. All events must use the selected reporting currency; no FX conversion is performed.
+The period bridge supports subscriptions, redemptions, realized/unrealized P&L, realized/unrealized losses, income and expenses. An additional illustrative unitization ledger issues/cancels units at each event-time NAV per unit and reports closing units, closing NAV per unit and unit-price return. All event amounts are positive magnitudes; event type determines direction. Event IDs must be unique and each event must include currency, source and a timezone-aware effective timestamp. All events must use the selected reporting currency; no FX conversion is performed.
 
-This is not unitized NAV, investor capital accounting, fee equalization, official NAV production or independent reconciliation. Outputs are intentionally labeled unverified.
+The unitization is a simplified analytical illustration, not official unitized NAV, investor capital accounting, fee equalization, swing pricing, multi-class accounting, official NAV production or independent reconciliation. Outputs are intentionally labeled unverified.
 
 ## Versioned read-only source API\n\nThe Read-only Data API Console can query only allowlisted GET resources: instruments, market bars, research signals, portfolios, portfolio positions/valuations, quantitative strategies, IDX issuers and PE/VC deals. The API client enforces HTTPS for remote hosts, blocks redirects, limits responses to 2 MB, optionally sends a bearer token, validates schema version and provenance metadata, and has no write methods.\n\nConfigure endpoint and token pairs in Streamlit secrets or environment variables:\n\n- `IIP_AI_EQUITY_API_URL` / `IIP_AI_EQUITY_API_TOKEN`\n- `IIP_TSFA_API_URL` / `IIP_TSFA_API_TOKEN`\n- `IIP_QUANT_API_URL` / `IIP_QUANT_API_TOKEN`\n- `IIP_IDX_API_URL` / `IIP_IDX_API_TOKEN`\n- `IIP_PEVC_API_URL` / `IIP_PEVC_API_TOKEN`\n\nThe OpenAPI 3.1 contract is in `openapi.yaml`. The source-code and deployment reachability audit is in `SOURCE_CONNECTIVITY.md`. The source services must implement the routes and return the versioned response envelope before the console can retrieve live records. The current Streamlit and GitHub Pages deployments have not been confirmed to expose these APIs.\n\n## Read-only adapter health
 
