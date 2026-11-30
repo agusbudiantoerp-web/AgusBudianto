@@ -31,6 +31,11 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(result["observations"], 3)
         self.assertGreaterEqual(result["max_drawdown"], 0)
         self.assertGreaterEqual(result["historical_cvar_95"], result["historical_var_95"])
+        self.assertIn("sortino_ratio", result)
+        self.assertIn("calmar_ratio", result)
+        self.assertGreaterEqual(result["positive_day_ratio"], 0)
+        self.assertLessEqual(result["positive_day_ratio"], 1)
+        self.assertLessEqual(result["worst_day"], result["best_day"])
 
     def test_nav_bridge(self):
         result = reconcile_nav("1000", [
