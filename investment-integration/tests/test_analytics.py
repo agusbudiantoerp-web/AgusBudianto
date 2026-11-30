@@ -37,6 +37,15 @@ class AnalyticsTests(unittest.TestCase):
         self.assertLessEqual(result["positive_day_ratio"], 1)
         self.assertLessEqual(result["worst_day"], result["best_day"])
 
+    def test_risk_metrics_reject_invalid_risk_free_rate(self):
+        rows = [
+            {"date":"2026-01-01","daily_return":0.01},
+            {"date":"2026-01-02","daily_return":-0.01},
+        ]
+        for rate in (float("nan"), float("inf"), -1.0):
+            with self.subTest(rate=rate), self.assertRaises(AnalyticsError):
+                calculate_return_risk(rows, risk_free_rate_annual=rate)
+
     def test_nav_bridge(self):
         result = reconcile_nav("1000", [
             {"event_id":"1","event_type":"subscription","amount":"500","currency":"IDR","effective_at":"2026-11-30T09:00:00+07:00","source":"admin"},
