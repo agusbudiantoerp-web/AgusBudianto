@@ -121,3 +121,8 @@ The analytical readiness gate validates the snapshot and holdings structure, req
 ## Multi-fund exposure workspace (v0.16.0)
 
 The Multi-Fund Exposure Lab consolidates positions by independent fund ID, retains fund-level valuation and holdings, and reports issuer and sector exposure inside separate currency buckets. It intentionally does not add IDR and USD together, perform implicit FX conversion, or represent the output as official fund NAV/accounting. Input marks retain the existing timestamp, source, currency and data-status validation contract. Export is available as a JSON analytical report marked calculated_unverified.
+
+
+## Fund-specific mandate monitoring (v0.17.0)
+
+The Multi-Fund Exposure Lab can evaluate uploaded limits independently for each fund. CSV columns are `fund_id,limit_type,limit_key,max_weight_pct`; supported limit types are `issuer`, `sector`, and `currency`. The engine validates fund references, duplicate limits and finite 0–100% thresholds, then reports PASS/BREACH with actual weights and excess. Limits are not netted across funds, and currency exposures remain subject to the existing single-currency-per-fund boundary. This is configurable concentration monitoring, not a regulatory or legal compliance certification.
