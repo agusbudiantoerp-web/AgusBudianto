@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.22.0",
-  "build_status": "unified_session_dashboard_and_canonical_source_ingestion",
+  "platform_version": "0.23.0",
+  "build_status": "cross_source_dashboard_analytics_and_canonical_ingestion",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
@@ -77,7 +77,7 @@
     "event_bus": "Not implemented",
     "order_execution": "Disabled",
     "fund_accounting": "Not implemented",
-    "source_normalization": "Canonical record normalization for instruments, market bars, research signals, portfolio positions and valuations; source data remains independently hosted.; session-scoped unified dashboard with source/resource coverage and provenance visibility",
+    "source_normalization": "Canonical record normalization for instruments, market bars, research signals, portfolio positions and valuations; source data remains independently hosted.; session-scoped unified dashboard with source/resource coverage, provenance, signal summaries, latest imported market bars, portfolio cost-basis exposure by currency and source valuation records",
     "source_ingestion": "Session-only CSV and versioned JSON import with canonical normalization, explicit provenance, duplicate-key checks and bounded upload sizes.; successful imports and read-only API normalizations feed the session-scoped unified dashboard"
   }
 }
