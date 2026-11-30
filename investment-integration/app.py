@@ -458,7 +458,9 @@ elif page == "Institutional Roadmap":
         ]),
         ("Phase 1 · Analytical integration", "Implemented in this release", [
             "Portfolio holdings and market-mark import with concentration analytics",
-            "Historical return risk: annualized return, volatility, Sharpe, drawdown, VaR and CVaR",
+            "Historical return risk: Sharpe, Sortino, Calmar, drawdown, VaR and CVaR",
+            "Benchmark-relative analytics: beta, tracking error, information ratio and capture ratios",
+            "Configurable concentration limits and sector shock stress scenarios",
             "Period NAV bridge with event IDs and explicit unverified status",
         ]),
         ("Phase 2 · Read-only source integration", "Next", [
