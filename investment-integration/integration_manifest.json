@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.3.0",
-  "build_status": "portfolio_risk_nav_analytics_and_read_only_adapter_framework",
+  "platform_version": "0.4.0",
+  "build_status": "portfolio_risk_nav_and_versioned_read_only_api_console",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
