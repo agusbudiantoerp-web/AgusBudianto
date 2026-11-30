@@ -475,7 +475,8 @@ elif page == "Institutional Roadmap":
             "Historical return risk: Sharpe, Sortino, Calmar, drawdown, VaR and CVaR",
             "Benchmark-relative analytics: beta, tracking error, information ratio and capture ratios",
             "Configurable concentration limits and sector shock stress scenarios",
-            "Period NAV bridge with event IDs and explicit unverified status",
+            "Period NAV bridge with gain/loss event classification and explicit unverified status",
+            "Illustrative unitized NAV with event-time subscriptions/redemptions, outstanding units and unit-price return",
         ]),
         ("Phase 2 · Read-only source integration", "Next", [
             "Authenticated read-only APIs for each source application",
@@ -488,7 +489,7 @@ elif page == "Institutional Roadmap":
             "Persistent PostgreSQL data platform with row-level access controls",
         ]),
         ("Phase 4 · Fund operations", "Planned", [
-            "Unitized NAV, subscriptions, redemptions and investor capital accounts",
+            "Full investor capital accounts, multi-class unitization, equalization and independent administrator reconciliation",
             "OMS, broker connectivity, allocation and settlement reconciliation",
             "Fees, expense allocation, corporate actions and multi-currency accounting",
         ]),
