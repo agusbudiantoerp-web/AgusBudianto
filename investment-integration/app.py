@@ -307,6 +307,8 @@ elif page == "NAV Reconciliation":
                 {"Movement": "Redemptions", "Amount": bridge["redemptions"]},
                 {"Movement": "Realized P&L", "Amount": bridge["realized_pnl"]},
                 {"Movement": "Unrealized P&L", "Amount": bridge["unrealized_pnl"]},
+                {"Movement": "Realized losses", "Amount": bridge["realized_losses"]},
+                {"Movement": "Unrealized losses", "Amount": bridge["unrealized_losses"]},
                 {"Movement": "Income", "Amount": bridge["income"]},
                 {"Movement": "Expenses", "Amount": bridge["expenses"]},
                 {"Movement": "Net movement", "Amount": bridge["net_movement"]},
