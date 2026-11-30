@@ -5,6 +5,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
 from typing import Any
 from urllib.parse import urlparse
 
@@ -113,6 +114,14 @@ def read_only_get(
     required_meta = {"source", "as_of", "data_status"}
     if not required_meta.issubset(payload["meta"]):
         raise ReadOnlyAPIError("Source response meta must include source, as_of and data_status.")
+    if not isinstance(payload["meta"]["source"], str) or not payload["meta"]["source"].strip():
+        raise ReadOnlyAPIError("Source response meta.source must be a non-empty string.")
+    try:
+        as_of = datetime.fromisoformat(str(payload["meta"]["as_of"]).replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ReadOnlyAPIError("Source response meta.as_of must be an ISO-8601 datetime.") from exc
+    if as_of.tzinfo is None:
+        raise ReadOnlyAPIError("Source response meta.as_of must include a timezone.")
     if payload["meta"]["data_status"] not in {"live", "delayed", "historical", "snapshot", "simulated"}:
         raise ReadOnlyAPIError("Source response has an unsupported data_status.")
     return payload
