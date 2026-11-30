@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.12.1",
-  "build_status": "hardened_nav_currency_controls",
+  "platform_version": "0.13.0",
+  "build_status": "strict_market_data_provenance_status",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
