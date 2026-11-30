@@ -1,6 +1,6 @@
 # Integrated Investment Platform
 
-An isolated Streamlit workspace that brings five existing investment applications into one navigation layer and adds portfolio analytics, illustrative event-priced unitized NAV, historical risk metrics (Sharpe, Sortino, Calmar, downside deviation, drawdown, VaR/CVaR), a period NAV bridge, illustrative unitized NAV event pricing, canonical data contracts, a versioned read-only API client/console, adapter health checks and automated CI.
+An isolated Streamlit workspace that brings five existing investment applications into one navigation layer and adds portfolio analytics, illustrative event-priced unitized NAV, historical risk metrics (Sharpe, Sortino, Calmar, downside deviation, drawdown, VaR/CVaR), a period NAV bridge, illustrative unitized NAV event pricing, canonical data contracts, a versioned read-only API client/console, adapter health checks, portfolio data-governance gates, exportable governance reports and automated CI.
 
 ## Isolation and safety
 
@@ -47,6 +47,16 @@ Upload:
 Templates are provided under `templates/` and are downloadable in the app. Daily return is a decimal (0.01 = +1%). The workspace calculates position market value, cost, unrealized P&L, portfolio weights, sector concentration, annualized return/volatility, Sharpe ratio, maximum drawdown, historical VaR and CVaR.
 
 No FX conversion is implied. Mixed-currency portfolios are rejected until a separately validated FX source and conversion policy exist. Price marks must carry timezone-aware timestamps, currency, source and provenance status.
+
+
+## Portfolio data governance gate (v0.11.0)
+
+The Portfolio & Risk Lab now evaluates analytical readiness using mark provenance and configured risk limits:
+- Blocks simulated marks by default, missing provenance, invalid/non-timezoned timestamps, future marks and configured risk-limit breaches.
+- Flags stale marks (default maximum age: three days) and delayed/historical marks for operator review.
+- Produces an exportable JSON governance report containing the portfolio snapshot, risk-limit result and data-governance findings.
+
+Statuses are **BLOCKED**, **REVIEW_REQUIRED** and **ANALYTICS_READY**. The last status means only that the configured analytical data checks passed; it is not an investment approval, order authorization, compliance certification or independent valuation assurance.
 
 ## NAV Reconciliation
 
