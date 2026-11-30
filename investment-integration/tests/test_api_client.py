@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from core.api_client import ReadOnlyAPIError, _resource_path, _base_url
+from core.api_client import ReadOnlyAPIError, _resource_path, _base_url, read_only_get
 
 
 class APIClientTests(unittest.TestCase):
@@ -19,6 +19,11 @@ class APIClientTests(unittest.TestCase):
             _resource_path("orders")
         with self.assertRaises(ReadOnlyAPIError):
             _resource_path("../../secrets")
+
+    def test_read_only_get_rejects_unbounded_timeout_before_network(self):
+        for timeout in (0, -1, 61, float("inf")):
+            with self.subTest(timeout=timeout), self.assertRaises(ReadOnlyAPIError):
+                read_only_get("ai_equity_research", "instruments", timeout_seconds=timeout)
 
     def test_requires_https_for_remote_endpoint(self):
         with patch.dict(os.environ, {"IIP_AI_EQUITY_API_URL": "http://example.com"}):
