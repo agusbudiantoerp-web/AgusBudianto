@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 from core.adapters import check_all_sources
 from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_only_get
 from core.legacy_adapters import LEGACY_READ_ROUTES, read_legacy_get
+from core.schema_discovery import inspect_payload_shape
 from core.governance import evaluate_data_governance
 from core.funds import consolidate_fund_exposure
 from core.mandates import evaluate_fund_mandates
@@ -636,6 +637,20 @@ elif page == "Read-only Data API":
                     "limitations": legacy_result["limitations"],
                 })
                 st.json(legacy_result["data"])
+                with st.expander("Observed source schema profile — discovery only"):
+                    profile = inspect_payload_shape(legacy_result["data"])
+                    st.metric("Observed JSON fields", profile["field_count"])
+                    st.caption("No financial field meanings or canonical mappings are inferred.")
+                    st.dataframe(profile["fields"], use_container_width=True, hide_index=True)
+                    if profile["arrays"]:
+                        st.markdown("**Array structure**")
+                        st.dataframe(profile["arrays"], use_container_width=True, hide_index=True)
+                    st.download_button(
+                        "Download observed schema profile",
+                        json.dumps(profile, indent=2),
+                        f"{source_id}_observed_schema_profile.json",
+                        "application/json",
+                    )
                 st.download_button(
                     "Download raw legacy diagnostic JSON",
                     json.dumps(legacy_result, indent=2),
