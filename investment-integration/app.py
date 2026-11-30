@@ -15,6 +15,7 @@ from core.adapters import check_all_sources
 from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_only_get
 from core.governance import evaluate_data_governance
 from core.funds import consolidate_fund_exposure
+from core.mandates import evaluate_fund_mandates
 from core.analytics import (
     AnalyticsError,
     calculate_relative_risk,
@@ -325,6 +326,28 @@ elif page == "Multi-Fund Exposure Lab":
                     st.markdown(f"**{fund['fund_id']} · {fund['currency']}**")
                     st.dataframe(fund["holdings"], use_container_width=True, hide_index=True)
             st.caption(report["aggregation_boundary"])
+            st.subheader("Fund-specific investment mandate controls")
+            st.caption("Define one limit per fund and issuer, sector or reporting currency. Limits are evaluated independently for each fund; they are not netted across funds.")
+            st.download_button("Download fund mandate CSV template", template_bytes("fund_mandates_template.csv"), "fund_mandates_template.csv", "text/csv")
+            mandate_file = st.file_uploader("Upload fund mandate limits CSV", type=["csv"], key="fund_mandates_csv")
+            if mandate_file:
+                try:
+                    mandate_rows = parse_csv_upload(mandate_file.getvalue(), {"fund_id", "limit_type", "limit_key", "max_weight_pct"})
+                    mandate_report = evaluate_fund_mandates(report, mandate_rows)
+                    mcols = st.columns(3)
+                    mcols[0].metric("Mandates evaluated", mandate_report["mandate_count"])
+                    mcols[1].metric("Breaches", mandate_report["breach_count"])
+                    mcols[2].metric("Mandate status", mandate_report["status"])
+                    if mandate_report["breach_count"]:
+                        st.error("One or more fund-specific concentration limits are breached.")
+                    else:
+                        st.success("All uploaded limits passed against the imported snapshot.")
+                    st.dataframe(mandate_report["results"], use_container_width=True, hide_index=True)
+                    st.caption(mandate_report["methodology"])
+                    st.caption(mandate_report["decision_boundary"])
+                    st.download_button("Export mandate monitoring report JSON", json.dumps({"exposure_report": report, "mandate_monitoring": mandate_report}, indent=2), "fund_mandate_monitoring_report.json", "application/json")
+                except AnalyticsError as exc:
+                    st.error(str(exc))
             st.download_button("Export multi-fund exposure report JSON", json.dumps(report, indent=2), "multi_fund_exposure_report.json", "application/json")
         except AnalyticsError as exc:
             st.error(str(exc))
