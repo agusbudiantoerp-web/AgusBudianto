@@ -20,17 +20,26 @@ def evaluate_data_governance(
 
     ANALYTICS_READY is not an investment approval, trade authorization, or compliance sign-off.
     """
-    if max_mark_age_days < 0:
-        raise GovernanceError("max_mark_age_days cannot be negative")
+    if isinstance(max_mark_age_days, bool) or not isinstance(max_mark_age_days, int) or max_mark_age_days < 0:
+        raise GovernanceError("max_mark_age_days must be a non-negative integer")
+    if not isinstance(snapshot, dict):
+        raise GovernanceError("snapshot must be an object")
+    holdings = snapshot.get("holdings", [])
+    if not isinstance(holdings, list):
+        raise GovernanceError("snapshot.holdings must be a list")
+    if risk_limits is not None and not isinstance(risk_limits, dict):
+        raise GovernanceError("risk_limits must be an object")
     current = now or datetime.now(timezone.utc)
     if current.tzinfo is None:
         raise GovernanceError("now must include a timezone")
     cutoff = current - timedelta(days=max_mark_age_days)
     findings: list[dict[str, str]] = []
-    seen: set[str] = set()
+    seen: set[tuple[str, str]] = set()
 
-    for holding in snapshot.get("holdings", []):
-        ticker = str(holding.get("ticker", "UNKNOWN"))
+    for holding in holdings:
+        if not isinstance(holding, dict):
+            raise GovernanceError("Every snapshot holding must be an object")
+        ticker = str(holding.get("ticker", "UNKNOWN")).strip().upper() or "UNKNOWN"
         status = str(holding.get("data_status", "")).strip().lower()
         as_of = str(holding.get("price_as_of", "")).strip()
         source = str(holding.get("price_source", "")).strip()
@@ -81,12 +90,22 @@ def evaluate_data_governance(
                     )
                 else:
                     continue
-        if code not in seen:
+        finding_key = (code, ticker)
+        if finding_key not in seen:
             findings.append({"code": code, "severity": severity, "detail": detail})
-            seen.add(code)
+            seen.add(finding_key)
 
     limits = risk_limits or {}
-    breaches = int(limits.get("breach_count", 0) or 0)
+    raw_breaches = limits.get("breach_count", 0)
+    if isinstance(raw_breaches, bool):
+        raise GovernanceError("risk_limits.breach_count must be a non-negative integer")
+    try:
+        numeric_breaches = float(raw_breaches or 0)
+    except (TypeError, ValueError) as exc:
+        raise GovernanceError("risk_limits.breach_count must be a non-negative integer") from exc
+    if not numeric_breaches.is_integer() or numeric_breaches < 0:
+        raise GovernanceError("risk_limits.breach_count must be a non-negative integer")
+    breaches = int(numeric_breaches)
     if breaches:
         findings.append({
             "code": "RISK_LIMIT_BREACH",
