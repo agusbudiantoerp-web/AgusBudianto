@@ -121,50 +121,32 @@ if page == "Unified Investment Dashboard":
     cols[2].metric("Source applications", len(sources))
     cols[3].metric("Latest as-of", latest)
     st.subheader("Source and provenance coverage")
-    coverage = []
-    for item in sorted(datasets, key=lambda value: (value["source_id"], value["resource"])):
-        coverage.append({
-            "Source": item["source_id"],
-            "Resource": item["resource"],
-            "Records": item["record_count"],
-            "As-of": item["as_of"],
-            "Provenance": item["data_status"].upper(),
-            "Validation": item["normalization_status"],
-            "Import mode": item.get("import_mode", "read_only_api"),
-        })
+    coverage = [{
+        "Source": item["source_id"], "Resource": item["resource"],
+        "Records": item["record_count"], "As-of": item["as_of"],
+        "Provenance": item["data_status"].upper(),
+        "Validation": item["normalization_status"],
+        "Import mode": item.get("import_mode", "read_only_api"),
+    } for item in sorted(datasets, key=lambda value: (value["source_id"], value["resource"]))]
     st.dataframe(coverage, use_container_width=True, hide_index=True)
     if "simulated" in statuses:
         st.warning("At least one dataset is explicitly marked SIMULATED. Do not use it as live market or portfolio evidence.")
-    if "historical" in statuses or "snapshot" in statuses or "delayed" in statuses:
+    if any(status in statuses for status in ("historical", "snapshot", "delayed")):
         st.info("Historical, snapshot or delayed datasets are included. The dashboard does not imply real-time freshness.")
     st.subheader("Canonical records")
-    selected = st.selectbox(
-        "Dataset",
-        [f"{item['source_id']} · {item['resource']}" for item in datasets],
-    )
+    selected = st.selectbox("Dataset", [f"{item['source_id']} · {item['resource']}" for item in datasets])
     chosen = next(item for item in datasets if f"{item['source_id']} · {item['resource']}" == selected)
     st.caption(f"As-of {chosen['as_of']} · {chosen['data_status'].upper()} · {chosen['record_count']} record(s)")
     st.dataframe(chosen["records"], use_container_width=True, hide_index=True)
-    st.download_button(
-        "Export selected canonical dataset",
-        json.dumps(chosen, indent=2),
-        f"{chosen['source_id']}_{chosen['resource'].replace('/', '_')}_dashboard.json",
-        "application/json",
-    )
+    st.download_button("Export selected canonical dataset", json.dumps(chosen, indent=2),
+        f"{chosen['source_id']}_{chosen['resource'].replace('/', '_')}_dashboard.json", "application/json")
     if st.button("Clear session datasets", type="secondary"):
         st.session_state.pop("iip_canonical_datasets", None)
         st.rerun()
     st.caption("Session-scoped only: data is not persisted, merged across currencies, reconciled to official NAV, or independently verified for economic accuracy.")
 
 
-def save_canonical_dataset(dataset: dict) -> None:
-    """Keep the latest validated source/resource snapshot in this browser session."""
-    store = st.session_state.setdefault("iip_canonical_datasets", {})
-    key = f"{dataset['source_id']}::{dataset['resource']}"
-    store[key] = dataset
-
-
-if page == "Unified Investment Dashboard":elif page == "Executive Overview":
+elif page == "Executive Overview":
     st.markdown(
         '<div class="hero"><div class="eyebrow">MULTI-ASSET · MULTI-STRATEGY · GOVERNANCE-FIRST</div>'
         '<h1>Integrated Investment Platform</h1><p>One institutional workspace connecting public-market '
