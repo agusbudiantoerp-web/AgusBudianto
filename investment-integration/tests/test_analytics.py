@@ -1,0 +1,54 @@
+import unittest
+
+from core.analytics import AnalyticsError, calculate_return_risk, portfolio_snapshot, reconcile_nav
+
+
+class AnalyticsTests(unittest.TestCase):
+    def test_portfolio_snapshot_values_and_weights(self):
+        result = portfolio_snapshot(
+            [{"portfolio_id":"FUND-1","instrument_id":"IDX:BBCA","ticker":"BBCA","quantity":"10","cost_basis":"8000","currency":"IDR","sector":"Bank"}],
+            [{"instrument_id":"IDX:BBCA","price":"9000","currency":"IDR","as_of":"2026-11-30T15:00:00+07:00","source":"test","data_status":"snapshot"}],
+        )
+        self.assertEqual(result["market_value"], "90000")
+        self.assertEqual(result["unrealized_pnl"], "10000")
+        self.assertEqual(result["holdings"][0]["weight_pct"], "100")
+
+    def test_mixed_currency_is_rejected_without_fx(self):
+        with self.assertRaises(AnalyticsError):
+            portfolio_snapshot(
+                [{"portfolio_id":"F","instrument_id":"A","ticker":"A","quantity":1,"cost_basis":1,"currency":"USD"},
+                 {"portfolio_id":"F","instrument_id":"B","ticker":"B","quantity":1,"cost_basis":1,"currency":"IDR"}],
+                [{"instrument_id":"A","price":1,"currency":"USD","data_status":"snapshot"},
+                 {"instrument_id":"B","price":1,"currency":"IDR","data_status":"snapshot"}],
+            )
+
+    def test_risk_metrics(self):
+        result = calculate_return_risk([
+            {"date":"2026-01-01","daily_return":0.01},
+            {"date":"2026-01-02","daily_return":-0.02},
+            {"date":"2026-01-03","daily_return":0.015},
+        ])
+        self.assertEqual(result["observations"], 3)
+        self.assertGreaterEqual(result["max_drawdown"], 0)
+        self.assertGreaterEqual(result["historical_cvar_95"], result["historical_var_95"])
+
+    def test_nav_bridge(self):
+        result = reconcile_nav("1000", [
+            {"event_id":"1","event_type":"subscription","amount":"500"},
+            {"event_id":"2","event_type":"redemption","amount":"100"},
+            {"event_id":"3","event_type":"realized_pnl","amount":"50"},
+            {"event_id":"4","event_type":"expense","amount":"10"},
+        ])
+        self.assertEqual(result["closing_nav"], "1440")
+        self.assertEqual(result["reconciliation_status"], "calculated_unverified")
+
+    def test_duplicate_event_rejected(self):
+        with self.assertRaises(AnalyticsError):
+            reconcile_nav(100, [
+                {"event_id":"x","event_type":"income","amount":5},
+                {"event_id":"x","event_type":"income","amount":5},
+            ])
+
+
+if __name__ == "__main__":
+    unittest.main()
