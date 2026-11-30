@@ -1,6 +1,9 @@
 import unittest
 
-from core.contracts import ContractError, Instrument, MarketBar, PortfolioValuation, ResearchSignal, to_payload
+from core.contracts import (
+    ContractError, FundLedgerEvent, Instrument, MarketBar,
+    PortfolioPosition, PortfolioValuation, ResearchSignal, to_payload,
+)
 
 
 class ContractTests(unittest.TestCase):
@@ -12,7 +15,7 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(record.ticker, "BBCA")
         self.assertEqual(record.currency, "IDR")
 
-    def test_market_bar_requires_timezone_and_provenance(self):
+    def test_market_bar_requires_timezone_provenance_and_valid_ohlc(self):
         payload = {
             "instrument_id": "IDX:BBCA", "timestamp": "2026-11-30T09:00:00+07:00",
             "open": 9000, "high": 9100, "low": 8950, "close": 9050,
@@ -25,6 +28,22 @@ class ContractTests(unittest.TestCase):
         payload["timestamp"] = "2026-11-30T09:00:00"
         with self.assertRaises(ContractError):
             MarketBar.from_dict(payload)
+        payload["timestamp"] = "2026-11-30T09:00:00Z"
+        payload["high"] = 8990
+        with self.assertRaises(ContractError):
+            MarketBar.from_dict(payload)
+
+    def test_portfolio_position_requires_timezone_and_positive_quantity(self):
+        payload = {
+            "portfolio_id": "FUND-A", "instrument_id": "IDX:BBCA",
+            "quantity": 100, "cost_basis": 8000, "currency": "IDR",
+            "valuation_time": "2026-11-30T09:00:00Z", "source": "custodian"
+        }
+        record = PortfolioPosition.from_dict(payload)
+        self.assertEqual(record.quantity, "100")
+        payload["quantity"] = 0
+        with self.assertRaises(ContractError):
+            PortfolioPosition.from_dict(payload)
 
     def test_portfolio_valuation_keeps_reconciliation_state(self):
         record = PortfolioValuation.from_dict({
@@ -45,6 +64,17 @@ class ContractTests(unittest.TestCase):
         payload["score"] = 101
         with self.assertRaises(ContractError):
             ResearchSignal.from_dict(payload)
+
+    def test_fund_ledger_event_is_versioned_and_auditable(self):
+        record = FundLedgerEvent.from_dict({
+            "event_id": "evt-1", "fund_id": "FUND-A", "event_type": "subscription",
+            "amount": "100000", "currency": "IDR",
+            "effective_at": "2026-11-30T09:00:00+07:00", "source": "administrator",
+            "approval_id": "approval-1"
+        })
+        self.assertEqual(record.currency, "IDR")
+        self.assertEqual(record.event_type, "subscription")
+        self.assertIsNotNone(record.approval_id)
 
 
 if __name__ == "__main__":
