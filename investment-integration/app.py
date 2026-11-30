@@ -18,6 +18,7 @@ from core.funds import consolidate_fund_exposure
 from core.mandates import evaluate_fund_mandates
 from core.normalization import NormalizationError, normalize_source_payload
 from core.ingestion import ImportError as SourceImportError, import_source_file
+from core.dashboard import build_dashboard_summary
 from core.analytics import (
     AnalyticsError,
     calculate_relative_risk,
@@ -141,6 +142,39 @@ if page == "Unified Investment Dashboard":
         st.warning("At least one dataset is explicitly marked SIMULATED. Do not use it as live market or portfolio evidence.")
     if any(status in statuses for status in ("historical", "snapshot", "delayed")):
         st.info("Historical, snapshot or delayed datasets are included. The dashboard does not imply real-time freshness.")
+    summary = build_dashboard_summary(datasets)
+    st.subheader("Unified investment intelligence")
+    intelligence_cols = st.columns(4)
+    intelligence_cols[0].metric("Mapped instruments", summary["instrument_count"])
+    intelligence_cols[1].metric("Research signals", summary["signal_count"])
+    intelligence_cols[2].metric("Latest market marks", len(summary["latest_market_marks"]))
+    intelligence_cols[3].metric("Portfolio valuation records", len(summary["portfolio_valuations"]))
+    if summary["signal_count"]:
+        signal_cols = st.columns(2)
+        signal_cols[0].metric("Average signal score", summary["average_signal_score"] or "—")
+        signal_cols[1].write("**Signal directions**")
+        signal_cols[1].json(summary["signal_direction_counts"])
+    else:
+        st.caption("No canonical research signals are loaded. Signal counts are never inferred from another source.")
+    if summary["latest_market_marks"]:
+        st.markdown("**Latest imported market bars by instrument**")
+        st.dataframe(summary["latest_market_marks"], use_container_width=True, hide_index=True)
+    if summary["portfolio_cost_basis_exposure"]:
+        st.markdown("**Portfolio cost-basis exposure (segregated by currency)**")
+        st.dataframe(summary["portfolio_cost_basis_exposure"], use_container_width=True, hide_index=True)
+    if summary["portfolio_valuations"]:
+        st.markdown("**Source portfolio valuation records**")
+        st.dataframe(summary["portfolio_valuations"], use_container_width=True, hide_index=True)
+    with st.expander("Calculation boundaries and limitations"):
+        for limitation in summary["limitations"]:
+            st.write(f"• {limitation}")
+    st.download_button(
+        "Export unified dashboard summary JSON",
+        json.dumps(summary, indent=2),
+        "unified_investment_dashboard_summary.json",
+        "application/json",
+    )
+
     st.subheader("Canonical records")
     selected = st.selectbox("Dataset", [f"{item['source_id']} · {item['resource']}" for item in datasets])
     chosen = next(item for item in datasets if f"{item['source_id']} · {item['resource']}" == selected)
