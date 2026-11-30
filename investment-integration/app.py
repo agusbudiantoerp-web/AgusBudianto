@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
 
 from core.adapters import check_all_sources
 from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_only_get
+from core.legacy_adapters import LEGACY_READ_ROUTES, read_legacy_get
 from core.governance import evaluate_data_governance
 from core.funds import consolidate_fund_exposure
 from core.mandates import evaluate_fund_mandates
@@ -616,6 +617,36 @@ elif page == "Read-only Data API":
             )
         except (ReadOnlyAPIError, NormalizationError) as exc:
             st.error(str(exc))
+    st.divider()
+    st.subheader("Legacy source adapters — raw diagnostics")
+    st.caption("For verified legacy GET routes that do not yet implement the canonical /v1 contract. Results are raw-only and never enter the unified dashboard.")
+    legacy_routes = LEGACY_READ_ROUTES.get(source_id, ())
+    if legacy_routes:
+        legacy_route = st.selectbox("Legacy GET route", legacy_routes, key="legacy_route")
+        if st.button("Fetch legacy raw diagnostics", key="legacy_fetch"):
+            try:
+                legacy_result = read_legacy_get(source_id, legacy_route)
+                st.warning("Raw source response only — schema and provenance are not verified. Do not treat this as investment-ready data.")
+                st.json({
+                    "source_id": legacy_result["source_id"],
+                    "route": legacy_result["route"],
+                    "integration_mode": legacy_result["integration_mode"],
+                    "canonicalized": legacy_result["canonicalized"],
+                    "provenance_verified": legacy_result["provenance_verified"],
+                    "limitations": legacy_result["limitations"],
+                })
+                st.json(legacy_result["data"])
+                st.download_button(
+                    "Download raw legacy diagnostic JSON",
+                    json.dumps(legacy_result, indent=2),
+                    f"{source_id}_legacy_raw_diagnostic.json",
+                    "application/json",
+                )
+            except ReadOnlyAPIError as exc:
+                st.error(str(exc))
+    else:
+        st.info("No legacy HTTP GET route has been verified for this source. Use the Source Data Import Center for reviewed exports; no endpoint is guessed.")
+
     st.markdown("**Required response envelope**")
     st.code("""{
   "schema_version": "1.0",
