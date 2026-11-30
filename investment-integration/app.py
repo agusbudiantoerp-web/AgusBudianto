@@ -107,6 +107,14 @@ def save_canonical_dataset(dataset: dict) -> None:
 if page == "Unified Investment Dashboard":
     st.title("Unified Investment Dashboard")
     st.caption("Cross-source view of the latest canonical datasets imported or fetched in this browser session.")
+    st.subheader("Five-source integration readiness")
+    readiness = [{
+        "Application": item["name"],
+        "Current interface": item.get("integration_status", "Not verified"),
+        "Data boundary": item.get("data_boundary", ""),
+    } for item in modules]
+    st.dataframe(readiness, use_container_width=True, hide_index=True)
+    st.caption("Readiness describes verified interface capability, not a successful live connection. Use Adapter Health for endpoint probes.")
     datasets = list(st.session_state.get("iip_canonical_datasets", {}).values())
     if not datasets:
         st.info("No canonical source data is loaded yet. Use Source Data Import Center or Read-only Data API to validate and load a dataset. Nothing is generated or backfilled automatically.")
