@@ -116,3 +116,8 @@ Historical risk calculations reject non-finite annual risk-free rates and rates 
 ## Portfolio governance validation (v0.15.0)
 
 The analytical readiness gate validates the snapshot and holdings structure, requires a non-negative integer mark-age policy, and rejects malformed, negative, fractional or boolean risk-breach counts. Findings are retained per ticker rather than collapsed solely by finding code, so a portfolio report shows each affected holding. These controls validate inputs; they do not certify investment suitability or regulatory compliance.
+
+
+## Multi-fund exposure workspace (v0.16.0)
+
+The Multi-Fund Exposure Lab consolidates positions by independent fund ID, retains fund-level valuation and holdings, and reports issuer and sector exposure inside separate currency buckets. It intentionally does not add IDR and USD together, perform implicit FX conversion, or represent the output as official fund NAV/accounting. Input marks retain the existing timestamp, source, currency and data-status validation contract. Export is available as a JSON analytical report marked calculated_unverified.
