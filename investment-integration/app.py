@@ -15,6 +15,7 @@ from core.adapters import check_all_sources
 from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_only_get
 from core.legacy_adapters import LEGACY_READ_ROUTES, read_legacy_get
 from core.schema_discovery import inspect_payload_shape
+from core.mapping_workbench import RESOURCE_FIELDS, build_mapping_proposal, MappingProposalError
 from core.governance import evaluate_data_governance
 from core.funds import consolidate_fund_exposure
 from core.mandates import evaluate_fund_mandates
@@ -627,6 +628,7 @@ elif page == "Read-only Data API":
         if st.button("Fetch legacy raw diagnostics", key="legacy_fetch"):
             try:
                 legacy_result = read_legacy_get(source_id, legacy_route)
+                st.session_state["iip_last_legacy_diagnostic"] = legacy_result
                 st.warning("Raw source response only — schema and provenance are not verified. Do not treat this as investment-ready data.")
                 st.json({
                     "source_id": legacy_result["source_id"],
@@ -673,6 +675,51 @@ elif page == "Read-only Data API":
   }
 }""", language="json")
     st.caption("OpenAPI specification: investment-integration/openapi.yaml. No source endpoint is assumed to exist until it passes this contract.")
+
+elif page == "Source Mapping Workbench":
+    st.title("Source Mapping Workbench")
+    st.caption("Build an operator-reviewed mapping proposal from an observed legacy payload. This page does not transform, import, persist or write source data.")
+    diagnostic = st.session_state.get("iip_last_legacy_diagnostic")
+    if not diagnostic:
+        st.info("Fetch a legacy raw diagnostic first from Read-only Data API. Its observed payload is retained only in this browser session.")
+    else:
+        profile = inspect_payload_shape(diagnostic["data"])
+        st.write(f"**Source:** {diagnostic['source_id']} · **Route:** {diagnostic['route']}")
+        st.metric("Observed paths", profile["field_count"])
+        st.warning("Observed names and JSON types are not proof of financial meaning, units, currency, timestamp semantics or provenance. Every mapping requires domain review.")
+        resource = st.selectbox("Canonical target resource", list(RESOURCE_FIELDS))
+        targets = sorted(RESOURCE_FIELDS[resource])
+        paths = ["— not mapped —"] + [item["path"] for item in profile["fields"]]
+        proposed = {}
+        st.markdown("**Explicit field mapping**")
+        for target in targets:
+            selected_path = st.selectbox(target, paths, key=f"iip_map_{resource}_{target}")
+            if selected_path != "— not mapped —":
+                proposed[target] = selected_path
+        approved = st.checkbox("I have reviewed the field meanings and approve this proposal for separate implementation review.")
+        reviewer = st.text_input("Reviewer identity (required if approved)", disabled=not approved)
+        note = st.text_area("Review notes / units / currency / timestamp interpretation")
+        if st.button("Validate and create mapping proposal", type="primary"):
+            try:
+                proposal = build_mapping_proposal(
+                    source_id=diagnostic["source_id"], route=diagnostic["route"],
+                    resource=resource, observed_profile=profile, mappings=proposed,
+                    operator_approved=approved, reviewer=reviewer, review_note=note,
+                )
+                st.session_state["iip_mapping_proposal"] = proposal
+                st.success("Proposal validated. No source records were transformed or imported.")
+            except MappingProposalError as exc:
+                st.error(str(exc))
+        proposal = st.session_state.get("iip_mapping_proposal")
+        if proposal:
+            st.subheader("Validated mapping proposal")
+            st.json(proposal)
+            st.download_button(
+                "Download mapping proposal JSON", json.dumps(proposal, indent=2),
+                f"{diagnostic['source_id']}_{resource.replace('/', '_')}_mapping_proposal.json",
+                "application/json",
+            )
+            st.caption("Even an approved proposal is not an active adapter. Implementation requires a separate code review, semantic/type validation, representative fixtures and CI tests.")
 
 elif page == "Adapter Health":
     st.title("Read-only Adapter Health")
