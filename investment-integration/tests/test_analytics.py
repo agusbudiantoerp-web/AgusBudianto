@@ -1,6 +1,6 @@
 import unittest
 
-from core.analytics import AnalyticsError, calculate_relative_risk, calculate_return_risk, evaluate_portfolio_limits, portfolio_snapshot, reconcile_nav
+from core.analytics import AnalyticsError, calculate_relative_risk, calculate_return_risk, calculate_sector_stress, evaluate_portfolio_limits, portfolio_snapshot, reconcile_nav
 
 
 class AnalyticsTests(unittest.TestCase):
@@ -92,6 +92,30 @@ class AnalyticsTests(unittest.TestCase):
     def test_portfolio_limits_reject_non_positive_thresholds(self):
         with self.assertRaises(AnalyticsError):
             evaluate_portfolio_limits({"holdings":[],"sectors":[]}, max_position_weight_pct=0)
+
+    def test_sector_stress_scenarios(self):
+        snapshot = {
+            "currency":"IDR",
+            "market_value":"1000",
+            "holdings":[
+                {"ticker":"BANK","sector":"Banks","market_value":"600"},
+                {"ticker":"MINE","sector":"Materials","market_value":"400"},
+            ],
+        }
+        result = calculate_sector_stress(snapshot, [
+            {"scenario":"Risk-off","sector":"Banks","shock_pct":"-20"},
+            {"scenario":"Risk-off","sector":"Materials","shock_pct":"-10"},
+            {"scenario":"Commodity-up","sector":"Materials","shock_pct":"25"},
+        ])
+        self.assertEqual(result["scenario_count"], 2)
+        risk_off = result["results"][1]
+        self.assertEqual(risk_off["estimated_pnl"], "-160.00")
+        self.assertEqual(risk_off["stressed_nav"], "840.00")
+
+    def test_sector_stress_rejects_invalid_shocks(self):
+        snapshot = {"currency":"IDR","market_value":"100","holdings":[{"ticker":"A","sector":"Banks","market_value":"100"}]}
+        with self.assertRaises(AnalyticsError):
+            calculate_sector_stress(snapshot, [{"scenario":"Crash","sector":"Banks","shock_pct":"-120"}])
 
 
 if __name__ == "__main__":
