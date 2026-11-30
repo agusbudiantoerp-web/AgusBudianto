@@ -202,6 +202,7 @@ def reconcile_nav(opening_nav: Any, event_rows: list[dict[str, Any]]) -> dict[st
     }
     totals: dict[str, Decimal] = defaultdict(Decimal)
     seen: set[str] = set()
+    currencies: set[str] = set()
     for row in event_rows:
         event_id = str(row.get("event_id", "")).strip()
         event_type = str(row.get("event_type", "")).strip().lower()
@@ -216,6 +217,9 @@ def reconcile_nav(opening_nav: Any, event_rows: list[dict[str, Any]]) -> dict[st
         currency = str(row.get("currency", "")).strip().upper()
         if not effective_at or not source or not currency:
             raise AnalyticsError(f"{event_id} requires effective_at, source and currency")
+        currencies.add(currency)
+        if len(currencies) > 1:
+            raise AnalyticsError("NAV events must use one currency; FX conversion is not performed")
         try:
             parsed_at = datetime.fromisoformat(effective_at.replace("Z", "+00:00"))
         except ValueError as exc:
