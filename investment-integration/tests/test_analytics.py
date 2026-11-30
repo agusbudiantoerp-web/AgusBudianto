@@ -118,5 +118,37 @@ class AnalyticsTests(unittest.TestCase):
             calculate_sector_stress(snapshot, [{"scenario":"Crash","sector":"Banks","shock_pct":"-120"}])
 
 
+    def test_unitized_nav_prices_flows_and_pnl_in_event_order(self):
+        events = [
+            {"event_id":"01","event_type":"subscription","amount":"100","currency":"IDR","effective_at":"2026-01-01T10:00:00+07:00","source":"administrator"},
+            {"event_id":"02","event_type":"realized_pnl","amount":"110","currency":"IDR","effective_at":"2026-01-02T10:00:00+07:00","source":"ledger"},
+            {"event_id":"03","event_type":"redemption","amount":"110","currency":"IDR","effective_at":"2026-01-03T10:00:00+07:00","source":"administrator"},
+        ]
+        result = calculate_unitized_nav("1000", "100", events)
+        self.assertEqual(result["closing_nav"], "1100")
+        self.assertEqual(result["closing_units"], "100")
+        self.assertEqual(result["closing_nav_per_unit"], "11")
+        self.assertEqual(result["unit_price_return_pct"], "10")
+        self.assertEqual(result["reconciliation_status"], "calculated_unverified")
+
+    def test_unitized_nav_supports_loss_events_and_rejects_over_redemption(self):
+        loss = calculate_unitized_nav("1000", "100", [
+            {"event_id":"loss","event_type":"realized_loss","amount":"100","currency":"USD","effective_at":"2026-01-01T00:00:00Z","source":"ledger"}
+        ])
+        self.assertEqual(loss["closing_nav"], "900")
+        with self.assertRaises(AnalyticsError):
+            calculate_unitized_nav("1000", "100", [
+                {"event_id":"redeem","event_type":"redemption","amount":"1100","currency":"USD","effective_at":"2026-01-01T00:00:00Z","source":"admin"}
+            ])
+
+    def test_unitized_nav_rejects_duplicate_ids_and_mixed_currency(self):
+        event = {"event_id":"x","event_type":"income","amount":"1","currency":"USD","effective_at":"2026-01-01T00:00:00Z","source":"ledger"}
+        with self.assertRaises(AnalyticsError):
+            calculate_unitized_nav(100, 10, [event, event])
+        other = {**event, "event_id":"y", "currency":"IDR"}
+        with self.assertRaises(AnalyticsError):
+            calculate_unitized_nav(100, 10, [event, other])
+
+
 if __name__ == "__main__":
     unittest.main()
