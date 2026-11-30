@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 from core.adapters import check_all_sources
 from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_only_get
 from core.governance import evaluate_data_governance
+from core.funds import consolidate_fund_exposure
 from core.analytics import (
     AnalyticsError,
     calculate_relative_risk,
@@ -71,6 +72,7 @@ pages = [
     "Executive Overview",
     "Module Directory",
     "Portfolio & Risk Lab",
+    "Multi-Fund Exposure Lab",
     "NAV Reconciliation",
     "Read-only Data API",
     "Adapter Health",
@@ -284,6 +286,46 @@ elif page == "Portfolio & Risk Lab":
                     st.download_button("Export benchmark-relative metrics JSON", json.dumps(relative, indent=2), "benchmark_relative_risk.json", "application/json")
                 except AnalyticsError as exc:
                     st.error(str(exc))
+        except AnalyticsError as exc:
+            st.error(str(exc))
+
+elif page == "Multi-Fund Exposure Lab":
+    st.title("Multi-Fund Exposure Lab")
+    st.caption("Consolidate holdings across independent funds while preserving fund-level results and currency boundaries.")
+    st.info("No FX conversion is performed. IDR and USD exposures remain in separate buckets; this is not official fund accounting or legal-entity consolidation.")
+    left, right = st.columns(2)
+    with left:
+        st.download_button("Download multi-fund positions template", template_bytes("positions_template.csv"), "multi_fund_positions_template.csv", "text/csv")
+        positions_file = st.file_uploader("Upload positions for all funds", type=["csv"], key="multi_fund_positions_csv")
+    with right:
+        st.download_button("Download market marks template", template_bytes("prices_template.csv"), "multi_fund_prices_template.csv", "text/csv")
+        prices_file = st.file_uploader("Upload validated market marks", type=["csv"], key="multi_fund_prices_csv")
+    if positions_file and prices_file:
+        try:
+            positions = parse_csv_upload(positions_file.getvalue(), {"portfolio_id", "instrument_id", "ticker", "quantity", "cost_basis", "currency"})
+            marks = parse_csv_upload(prices_file.getvalue(), {"instrument_id", "price", "currency", "as_of", "source", "data_status"})
+            report = consolidate_fund_exposure(positions, marks)
+            cols = st.columns(3)
+            cols[0].metric("Funds", report["fund_count"])
+            cols[1].metric("Positions", report["position_count"])
+            cols[2].metric("Currency buckets", len(report["currency_exposure"]))
+            st.subheader("Fund-level valuation")
+            st.dataframe([
+                {key: fund[key] for key in ("fund_id", "currency", "market_value", "cost_value", "unrealized_pnl", "holding_count")}
+                for fund in report["funds"]
+            ], use_container_width=True, hide_index=True)
+            st.subheader("Consolidated exposure by currency")
+            st.dataframe(report["currency_exposure"], use_container_width=True, hide_index=True)
+            st.subheader("Issuer exposure")
+            st.dataframe(report["issuer_exposure"], use_container_width=True, hide_index=True)
+            st.subheader("Sector exposure")
+            st.dataframe(report["sector_exposure"], use_container_width=True, hide_index=True)
+            with st.expander("Fund-level holdings and data provenance"):
+                for fund in report["funds"]:
+                    st.markdown(f"**{fund['fund_id']} · {fund['currency']}**")
+                    st.dataframe(fund["holdings"], use_container_width=True, hide_index=True)
+            st.caption(report["aggregation_boundary"])
+            st.download_button("Export multi-fund exposure report JSON", json.dumps(report, indent=2), "multi_fund_exposure_report.json", "application/json")
         except AnalyticsError as exc:
             st.error(str(exc))
 
