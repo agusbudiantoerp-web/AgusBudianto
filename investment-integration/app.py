@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
 
 from core.adapters import check_all_sources
 from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_only_get
+from core.governance import evaluate_data_governance
 from core.analytics import (
     AnalyticsError,
     calculate_relative_risk,
@@ -183,6 +184,21 @@ elif page == "Portfolio & Risk Lab":
             max_dd = limit_cols[2].number_input("Max drawdown (%)", min_value=1.0, max_value=100.0, value=20.0, step=1.0)
             max_vol = limit_cols[3].number_input("Max annual volatility (%)", min_value=1.0, max_value=200.0, value=30.0, step=1.0)
             limit_result = evaluate_portfolio_limits(snapshot, max_position_weight_pct=max_position, max_sector_weight_pct=max_sector, max_drawdown_pct=max_dd, max_annual_volatility_pct=max_vol)
+            governance = evaluate_data_governance(snapshot, risk_limits=limit_result, max_mark_age_days=3)
+            st.subheader("Institutional data & risk gate")
+            gate_cols = st.columns(3)
+            gate_cols[0].metric("Readiness", governance["status"])
+            gate_cols[1].metric("Blocking findings", governance["block_count"])
+            gate_cols[2].metric("Review findings", governance["review_count"])
+            if governance["status"] == "BLOCKED":
+                st.error("Analytical readiness blocked. Resolve data-provenance or risk-limit findings.")
+            elif governance["status"] == "REVIEW_REQUIRED":
+                st.warning("Operator review required before relying on portfolio analytics.")
+            else:
+                st.success("Data provenance and configured risk gates passed for analytical use.")
+            if governance["findings"]:
+                st.dataframe(governance["findings"], use_container_width=True, hide_index=True)
+            st.caption(governance["decision_boundary"])
             if limit_result["breach_count"]:
                 st.error(f"{limit_result['breach_count']} configured portfolio limit breach(es) detected.")
                 st.dataframe(limit_result["breaches"], use_container_width=True, hide_index=True)
@@ -192,7 +208,7 @@ elif page == "Portfolio & Risk Lab":
                 st.warning("Some positions use historical or simulated price marks; validate provenance before relying on these results.")
                 st.dataframe(limit_result["warnings"], use_container_width=True, hide_index=True)
             st.caption("Drawdown and volatility limits are evaluated when a return series is uploaded below. These controls are configurable monitoring, not regulatory compliance.")
-            st.download_button("Export portfolio snapshot JSON", json.dumps(snapshot, indent=2), "portfolio_snapshot.json", "application/json")
+            st.download_button("Export portfolio governance report JSON", json.dumps({"portfolio_snapshot": snapshot, "risk_limits": limit_result, "data_governance": governance}, indent=2), "portfolio_governance_report.json", "application/json")
             st.subheader("Sector scenario stress testing")
             st.caption("Provide one row per sector and scenario. Shock is a percentage price move, e.g. -20 for -20%. Sectors without a row are assumed unchanged.")
             st.download_button("Download sector stress template", template_bytes("sector_stress_template.csv"), "sector_stress_template.csv", "text/csv")
