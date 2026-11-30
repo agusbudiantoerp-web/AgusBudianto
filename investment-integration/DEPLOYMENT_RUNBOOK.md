@@ -39,7 +39,8 @@ Leave an entry unset until that source has a real, authenticated, reachable API.
 ## 3. Required source API contract
 
 Each source adapter must provide:
-- GET /health returning JSON such as {"status":"ok"}.
+- GET /health returning JSON such as {"status":"ok"}; the hub sends the configured bearer token to this route and blocks redirects.
+- Health responses must use application/json and remain under 16 KB.
 - GET /v1/<allowlisted-resource> returning the envelope below.
 - HTTPS with a valid certificate.
 - Bearer-token authentication, least privilege and read-only authorization.
