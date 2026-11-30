@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -26,11 +27,11 @@ modules = MANIFEST["modules"]
 # Streamlit Community Cloud secrets are copied into the process environment for
 # the adapter layer. Values are never displayed or logged.
 for secret_name in [*API_BASE_ENV.values(), *API_TOKEN_ENV.values()]:
-    if not __import__("os").environ.get(secret_name):
+    if not os.environ.get(secret_name):
         try:
             secret_value = st.secrets.get(secret_name, "")
             if secret_value:
-                __import__("os").environ[secret_name] = str(secret_value)
+                os.environ[secret_name] = str(secret_value)
         except Exception:
             pass
 
@@ -73,7 +74,7 @@ pages = [
 ]
 with st.sidebar:
     st.markdown("## INVESTMENT PLATFORM")
-    st.caption("Integrated Investment Platform · v0.3")
+    st.caption(f"Integrated Investment Platform · v{MANIFEST['platform_version']}")
     page = st.radio("Workspace", pages, label_visibility="collapsed")
     st.divider()
     st.caption("Safety boundary")
@@ -262,7 +263,6 @@ elif page == "Read-only Data API":
         path_params["portfolio_id"] = st.text_input("Portfolio ID", placeholder="FUND-A")
     base_name = API_BASE_ENV[source_id]
     token_name = API_TOKEN_ENV[source_id]
-    import os
     configured = bool(os.environ.get(base_name))
     token_configured = bool(os.environ.get(token_name))
     c1, c2 = st.columns(2)
