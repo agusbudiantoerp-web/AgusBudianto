@@ -16,6 +16,7 @@ from core.api_client import API_BASE_ENV, API_TOKEN_ENV, ReadOnlyAPIError, read_
 from core.legacy_adapters import LEGACY_READ_ROUTES, read_legacy_get
 from core.schema_discovery import inspect_payload_shape
 from core.mapping_workbench import RESOURCE_FIELDS, build_mapping_proposal, MappingProposalError
+from core.mapping_execution import execute_approved_mapping, MappingExecutionError
 from core.governance import evaluate_data_governance
 from core.funds import consolidate_fund_exposure
 from core.mandates import evaluate_fund_mandates
@@ -720,6 +721,49 @@ elif page == "Source Mapping Workbench":
                 "application/json",
             )
             st.caption("Even an approved proposal is not an active adapter. Implementation requires a separate code review, semantic/type validation, representative fixtures and CI tests.")
+
+            st.caption("An approved proposal can now be tested against the exact raw diagnostic payload. Execution remains session-only and provenance is explicitly marked unverified.")
+            st.subheader("Controlled canonicalization preview")
+            as_of = st.text_input("Operator-attested source as-of (timezone required)", value="2026-12-01T06:00:00+08:00", key="iip_mapping_asof")
+            data_status = st.selectbox("Operator-attested data status", ["historical", "snapshot", "delayed", "live", "simulated"], key="iip_mapping_status")
+            metadata_attested = st.checkbox("I attest that timestamp and data-status metadata are accurate for this raw payload.")
+            st.caption("Provide a brief field meaning and unit interpretation for every mapped canonical field.")
+            semantic_notes = {}
+            for item in proposal["mappings"]:
+                target = item["canonical_field"]
+                semantic_notes[target] = st.text_input(
+                    f"Meaning / unit for {target}", key=f"iip_semantic_{target}",
+                    placeholder="Example: closing price in IDR per share; timestamp is exchange-local close",
+                )
+            if st.button("Run canonical contract validation", type="primary", key="iip_execute_mapping"):
+                try:
+                    mapped = execute_approved_mapping(
+                        payload=diagnostic["data"], proposal=proposal, as_of=as_of,
+                        data_status=data_status, metadata_attested=metadata_attested,
+                        semantic_attestations=semantic_notes,
+                    )
+                    st.session_state["iip_mapping_execution_preview"] = mapped
+                    st.success("Canonical contract validation passed. Provenance remains operator-attested and unverified.")
+                except MappingExecutionError as exc:
+                    st.error(str(exc))
+            mapped = st.session_state.get("iip_mapping_execution_preview")
+            if mapped:
+                st.json({
+                    "source_id": mapped["source_id"], "resource": mapped["resource"],
+                    "record_count": mapped["record_count"], "normalization_status": mapped["normalization_status"],
+                    "mapping_execution": mapped["mapping_execution"],
+                })
+                st.dataframe(mapped["records"], use_container_width=True, hide_index=True)
+                st.warning("Do not interpret this as independently verified source data. No persistent database or source application was modified.")
+                if st.button("Add validated preview to this session's unified dashboard", key="iip_add_mapped_dataset"):
+                    save_canonical_dataset(mapped)
+                    st.success("Dataset added to this browser session only.")
+                st.download_button(
+                    "Download canonical mapping preview JSON", json.dumps(mapped, indent=2),
+                    f"{mapped['source_id']}_{mapped['resource'].replace('/', '_')}_canonical_preview.json",
+                    "application/json",
+                )
+
 
 elif page == "Adapter Health":
     st.title("Read-only Adapter Health")
