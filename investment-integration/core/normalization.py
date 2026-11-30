@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Callable
 
 from .contracts import (
@@ -36,9 +37,22 @@ def normalize_source_payload(source_id: str, resource: str, envelope: dict[str, 
         raise NormalizationError(f"Resource {resource!r} has no canonical normalization model.")
     if not isinstance(envelope, dict) or not isinstance(envelope.get("meta"), dict):
         raise NormalizationError("A validated source envelope is required.")
+    if envelope.get("schema_version") != "1.0":
+        raise NormalizationError("Envelope schema_version must be '1.0'.")
     meta = envelope["meta"]
     if meta.get("source") != source_id:
         raise NormalizationError("Envelope source does not match the requested source.")
+    if meta.get("data_status") not in {"live", "delayed", "historical", "snapshot", "simulated"}:
+        raise NormalizationError("Envelope data_status is not an allowed provenance status.")
+    as_of = meta.get("as_of")
+    if not isinstance(as_of, str):
+        raise NormalizationError("Envelope as_of must be a timezone-aware ISO-8601 datetime.")
+    try:
+        parsed_as_of = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise NormalizationError("Envelope as_of must be a timezone-aware ISO-8601 datetime.") from exc
+    if parsed_as_of.tzinfo is None:
+        raise NormalizationError("Envelope as_of must include a timezone.")
     raw_data = envelope.get("data")
     records = raw_data if isinstance(raw_data, list) else [raw_data]
     if not records or any(not isinstance(row, dict) for row in records):
