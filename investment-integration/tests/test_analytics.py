@@ -1,6 +1,6 @@
 import unittest
 
-from core.analytics import AnalyticsError, calculate_relative_risk, calculate_return_risk, portfolio_snapshot, reconcile_nav
+from core.analytics import AnalyticsError, calculate_relative_risk, calculate_return_risk, evaluate_portfolio_limits, portfolio_snapshot, reconcile_nav
 
 
 class AnalyticsTests(unittest.TestCase):
@@ -77,6 +77,21 @@ class AnalyticsTests(unittest.TestCase):
         rows = [{"date":"2026-01-01","daily_return":0.01},{"date":"2026-01-01","daily_return":0.02}]
         with self.assertRaises(AnalyticsError):
             calculate_relative_risk(rows, rows)
+
+    def test_portfolio_limit_breach_detection(self):
+        snapshot = {
+            "holdings": [{"ticker":"BBCA","weight_pct":"62","data_status":"simulated"}],
+            "sectors": [{"sector":"Bank","weight_pct":"62"}],
+        }
+        risk = {"max_drawdown":0.25,"annualized_volatility":0.35}
+        result = evaluate_portfolio_limits(snapshot, risk)
+        self.assertEqual(result["status"], "BREACH")
+        self.assertEqual(result["breach_count"], 4)
+        self.assertEqual(result["warning_count"], 1)
+
+    def test_portfolio_limits_reject_non_positive_thresholds(self):
+        with self.assertRaises(AnalyticsError):
+            evaluate_portfolio_limits({"holdings":[],"sectors":[]}, max_position_weight_pct=0)
 
 
 if __name__ == "__main__":
