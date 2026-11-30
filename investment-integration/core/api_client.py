@@ -65,6 +65,39 @@ def _resource_path(resource: str, path_params: dict[str, str] | None = None) -> 
     raise ReadOnlyAPIError("Resource is not in the read-only API allowlist.")
 
 
+def validate_response_envelope(payload: Any, expected_source_id: str) -> dict[str, Any]:
+    """Validate the canonical read-only envelope and bind it to the requested source."""
+    if expected_source_id not in API_BASE_ENV:
+        raise ReadOnlyAPIError("Unknown source application.")
+    if not isinstance(payload, dict):
+        raise ReadOnlyAPIError("Source response must be a JSON object.")
+    if payload.get("schema_version") != "1.0":
+        raise ReadOnlyAPIError("Source response schema_version must be '1.0'.")
+    if not isinstance(payload.get("data"), (dict, list)) or not isinstance(payload.get("meta"), dict):
+        raise ReadOnlyAPIError("Source response must contain data and meta objects.")
+    data = payload["data"]
+    if isinstance(data, list) and any(not isinstance(item, dict) for item in data):
+        raise ReadOnlyAPIError("Every item in a source data array must be a JSON object.")
+    meta = payload["meta"]
+    required_meta = {"source", "as_of", "data_status"}
+    if not required_meta.issubset(meta):
+        raise ReadOnlyAPIError("Source response meta must include source, as_of and data_status.")
+    source = meta["source"]
+    if not isinstance(source, str) or source.strip() != expected_source_id:
+        raise ReadOnlyAPIError("Source response meta.source does not match the requested source.")
+    if not isinstance(meta["as_of"], str):
+        raise ReadOnlyAPIError("Source response meta.as_of must be an ISO-8601 datetime.")
+    try:
+        as_of = datetime.fromisoformat(meta["as_of"].replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ReadOnlyAPIError("Source response meta.as_of must be an ISO-8601 datetime.") from exc
+    if as_of.tzinfo is None:
+        raise ReadOnlyAPIError("Source response meta.as_of must include a timezone.")
+    if meta["data_status"] not in {"live", "delayed", "historical", "snapshot", "simulated"}:
+        raise ReadOnlyAPIError("Source response has an unsupported data_status.")
+    return payload
+
+
 def read_only_get(
     source_id: str,
     resource: str,
@@ -107,23 +140,4 @@ def read_only_get(
         payload = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ReadOnlyAPIError("Source response is not valid UTF-8 JSON.") from exc
-    if not isinstance(payload, dict):
-        raise ReadOnlyAPIError("Source response must be a JSON object.")
-    if payload.get("schema_version") != "1.0":
-        raise ReadOnlyAPIError("Source response schema_version must be '1.0'.")
-    if not isinstance(payload.get("data"), (dict, list)) or not isinstance(payload.get("meta"), dict):
-        raise ReadOnlyAPIError("Source response must contain data and meta objects.")
-    required_meta = {"source", "as_of", "data_status"}
-    if not required_meta.issubset(payload["meta"]):
-        raise ReadOnlyAPIError("Source response meta must include source, as_of and data_status.")
-    if not isinstance(payload["meta"]["source"], str) or not payload["meta"]["source"].strip():
-        raise ReadOnlyAPIError("Source response meta.source must be a non-empty string.")
-    try:
-        as_of = datetime.fromisoformat(str(payload["meta"]["as_of"]).replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise ReadOnlyAPIError("Source response meta.as_of must be an ISO-8601 datetime.") from exc
-    if as_of.tzinfo is None:
-        raise ReadOnlyAPIError("Source response meta.as_of must include a timezone.")
-    if payload["meta"]["data_status"] not in {"live", "delayed", "historical", "snapshot", "simulated"}:
-        raise ReadOnlyAPIError("Source response has an unsupported data_status.")
-    return payload
+    return validate_response_envelope(payload, source_id)
