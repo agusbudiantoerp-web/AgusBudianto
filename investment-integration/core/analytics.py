@@ -308,3 +308,75 @@ def calculate_relative_risk(
         "up_capture": up_capture,
         "down_capture": down_capture,
     }
+
+
+def evaluate_portfolio_limits(
+    snapshot: dict[str, Any],
+    risk_metrics: dict[str, Any] | None = None,
+    *,
+    max_position_weight_pct: float = 20.0,
+    max_sector_weight_pct: float = 35.0,
+    max_drawdown_pct: float = 20.0,
+    max_annual_volatility_pct: float = 30.0,
+) -> dict[str, Any]:
+    """Evaluate operator-configured portfolio thresholds; this is not regulatory compliance."""
+    limits = {
+        "max_position_weight_pct": max_position_weight_pct,
+        "max_sector_weight_pct": max_sector_weight_pct,
+        "max_drawdown_pct": max_drawdown_pct,
+        "max_annual_volatility_pct": max_annual_volatility_pct,
+    }
+    for name, value in limits.items():
+        if not math.isfinite(float(value)) or float(value) <= 0:
+            raise AnalyticsError(f"{name} must be a finite value greater than zero")
+    breaches: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+    for holding in snapshot.get("holdings", []):
+        actual = float(holding.get("weight_pct", 0))
+        if actual > max_position_weight_pct:
+            breaches.append({
+                "control": "single_position_weight",
+                "scope": str(holding.get("ticker", "unknown")),
+                "actual_pct": actual,
+                "limit_pct": max_position_weight_pct,
+            })
+        if holding.get("data_status") in {"simulated", "historical"}:
+            warnings.append({
+                "control": "price_data_quality",
+                "scope": str(holding.get("ticker", "unknown")),
+                "data_status": holding.get("data_status"),
+            })
+    for sector in snapshot.get("sectors", []):
+        actual = float(sector.get("weight_pct", 0))
+        if actual > max_sector_weight_pct:
+            breaches.append({
+                "control": "sector_concentration",
+                "scope": str(sector.get("sector", "Unclassified")),
+                "actual_pct": actual,
+                "limit_pct": max_sector_weight_pct,
+            })
+    evaluated_risk = []
+    if risk_metrics is not None:
+        checks = [
+            ("maximum_drawdown", float(risk_metrics.get("max_drawdown", 0)) * 100, max_drawdown_pct),
+            ("annualized_volatility", float(risk_metrics.get("annualized_volatility", 0)) * 100, max_annual_volatility_pct),
+        ]
+        for name, actual, limit in checks:
+            evaluated_risk.append(name)
+            if actual > limit:
+                breaches.append({
+                    "control": name,
+                    "scope": "portfolio",
+                    "actual_pct": actual,
+                    "limit_pct": limit,
+                })
+    return {
+        "status": "BREACH" if breaches else "WITHIN_CONFIGURED_LIMITS",
+        "breach_count": len(breaches),
+        "warning_count": len(warnings),
+        "breaches": breaches,
+        "warnings": warnings,
+        "risk_metrics_evaluated": evaluated_risk,
+        "limits": limits,
+        "disclaimer": "Operator-configured monitoring only; not a regulatory, mandate or investment suitability determination.",
+    }
