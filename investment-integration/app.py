@@ -410,6 +410,16 @@ elif page == "Source Data Import Center":
     st.warning("CSV imports require operator-declared provenance. Do not label data as live unless the source export explicitly proves it is live.")
     source_labels = {m["id"]: m["name"] for m in modules}
     source_id = st.selectbox("Origin application", list(source_labels), format_func=lambda key: source_labels[key])
+    selected_module = next((item for item in modules if item["id"] == source_id), {})
+    st.caption("Verified source interface: " + selected_module.get("source_interface", "No source interface verified."))
+    source_guidance = {
+        "ai_equity_research": "Optional GET /api/daily-signal/latest router exists in source code, but deployment exposure is unverified. Use only an exported envelope whose source ID and provenance are confirmed.",
+        "tsfa_master_v15": "No read-only HTTP API was identified in the inspected wrapper. Use an operator-exported CSV with canonical columns; do not infer missing dates, returns or currency.",
+        "quant_terminal": "Local GET API routes exist, but the server binds to loopback and may fall back to simulated data when CSV files are absent. Do not label output live without checking its source flag.",
+        "idx_terminal": "Local GET routes exist, but GitHub Pages hosts only the frontend. The Python API is loopback-only; do not use its POST upload route.",
+        "pevc_engine": "Audit-trail and due-diligence CSV exports exist; no read-only API was identified. Proprietary deal/workbook fields require an approved mapping before canonical import.",
+    }
+    st.info(source_guidance[source_id])
     resources = ["instruments", "market-bars", "research/signals", "portfolios/positions", "portfolios/valuations"]
     resource = st.selectbox("Canonical data type", resources)
     upload = st.file_uploader("Upload source export (CSV or JSON)", type=["csv", "json"], key="source_import_upload")
