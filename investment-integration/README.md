@@ -1,10 +1,12 @@
 # Integrated Investment Platform
 
-An isolated Streamlit hub for five existing investment applications, with canonical data contracts, read-only adapter health checks and automated CI validation.
+An isolated Streamlit workspace that brings five existing investment applications into one navigation layer and adds portfolio analytics, historical risk metrics, a period NAV bridge, canonical data contracts, read-only adapter health checks and automated CI.
 
-## Safety boundary
+## Isolation and safety
 
-This repository path is additive. The hub does **not** edit, import, overwrite or write to the five source applications or their databases. It does not scrape private Streamlit interfaces, accept investor money, or execute broker orders.
+All changes are additive under `investment-integration/` plus one repository-level GitHub Actions workflow. The five source applications and their databases are not edited. This hub does not scrape private Streamlit interfaces, send broker orders, accept investor funds, or represent an official fund administrator.
+
+The portfolio and NAV pages calculate only from files explicitly uploaded by the operator. No source app is assumed to expose an API. The NAV bridge is marked **CALCULATED · UNVERIFIED** until reconciled to independent administrator, bank and custodian records and approved under formal controls.
 
 ## Run locally
 
@@ -21,11 +23,11 @@ Create a **new** Streamlit Community Cloud app:
 - Branch: `feature/investment-integration-hub-foundation`
 - Main file path: `investment-integration/app.py`
 
-Do not change the deployment settings of the five existing apps.
+Do not change the deployment settings of the five existing apps. Streamlit Community Cloud deployment still requires an operator to create the new app; this repository change does not publish a live URL automatically.
 
 ## Five source modules
 
-The URLs, source repositories, paths, data boundaries and next adapter targets are maintained in `integration_manifest.json`.
+The URLs, source repositories, paths, data boundaries and adapter targets are maintained in `integration_manifest.json`.
 
 1. AI Equity Research — https://ai-equity-research-terbaru.streamlit.app/
 2. TSFA Master V1.5 — https://tsfa-master-v15.streamlit.app/
@@ -34,6 +36,23 @@ The URLs, source repositories, paths, data boundaries and next adapter targets a
 5. PE/VC Investment Analysis — https://pevc-agusbudianto.streamlit.app/
 
 Some Streamlit deployment branches and entry points remain unverified. No live data exchange is claimed until each source exposes a documented API.
+
+## Portfolio & Risk Lab
+
+Upload:
+- Holdings: `portfolio_id,instrument_id,ticker,quantity,cost_basis,currency,sector`
+- Price marks: `instrument_id,price,currency,as_of,source,data_status`
+- Daily returns: `date,daily_return`
+
+Templates are provided under `templates/` and are downloadable in the app. Daily return is a decimal (0.01 = +1%). The workspace calculates position market value, cost, unrealized P&L, portfolio weights, sector concentration, annualized return/volatility, Sharpe ratio, maximum drawdown, historical VaR and CVaR.
+
+No FX conversion is implied. Mixed-currency portfolios are rejected until a separately validated FX source and conversion policy exist. Price marks must carry timezone-aware timestamps, currency, source and provenance status.
+
+## NAV Reconciliation
+
+The period bridge supports subscriptions, redemptions, realized/unrealized P&L, income and expenses. Event IDs must be unique and each event must include currency, source and a timezone-aware effective timestamp. All events must use the selected reporting currency; no FX conversion is performed.
+
+This is not unitized NAV, investor capital accounting, fee equalization, official NAV production or independent reconciliation. Outputs are intentionally labeled unverified.
 
 ## Read-only adapter health
 
@@ -45,27 +64,30 @@ The Adapter Health page probes only `GET /health` for configured sources. Config
 - `IIP_IDX_API_URL`
 - `IIP_PEVC_API_URL`
 
-Each value must be an HTTPS base URL (HTTP is allowed only for localhost development). The endpoint must return JSON with `{"status":"ok"}` or `{"status":"healthy"}`. Do not configure these until the source provides an authenticated, read-only API. The current source deployments have not yet been verified to expose these endpoints, so the default state is **Not configured**.
+Each value must be an HTTPS base URL (HTTP is allowed only for localhost development). The endpoint must return JSON with `{"status":"ok"}` or `{"status":"healthy"}`. Do not configure these until the source provides an authenticated, read-only API. Default state is **Not configured**.
 
-## Data contracts and controls
+## Canonical contracts
 
-Validated contracts are in `core/contracts.py`:
+Validated types in `core/contracts.py`:
 - Instrument
-- MarketBar, including timezone-aware timestamp and data provenance
-- ResearchSignal, including model version and score bounds
-- PortfolioValuation, including explicit reconciliation status
+- MarketBar (timezone-aware, provenance-aware and OHLC-consistent)
+- PortfolioPosition
+- PortfolioValuation (explicit reconciliation status)
+- ResearchSignal (model version and bounded score)
+- FundLedgerEvent (event ID, source, approval and investor references)
 
-Adapter probes are in `core/adapters.py`. They perform no writes and send no application credentials.
+Analytics live in `core/analytics.py`; read-only probes live in `core/adapters.py`.
 
 ## Automated checks
 
-GitHub Actions validates manifest JSON, compiles the Python modules and runs contract tests on pushes and pull requests that touch `investment-integration/**`.
+GitHub Actions validates manifest JSON, compiles the Python modules and runs unit tests on pushes to the integration branch and pull requests targeting `main`.
 
 ## Institutional roadmap
 
-1. Read-only APIs and source-health monitoring
-2. Unified portfolio, risk and NAV reconciliation
-3. Fund accounting, investor capital accounts, OMS and settlement
-4. Compliance, model validation, disaster recovery and independent audit
+1. Authenticated read-only APIs and source-health monitoring
+2. Persistent PostgreSQL data platform, FX controls and unified portfolio exposures
+3. Independently reconciled NAV, unitized investor capital accounts and fund accounting
+4. OMS, broker connectivity, allocations and settlement reconciliation
+5. Compliance, model validation, disaster recovery, penetration testing and independent audit
 
-This foundation is not a regulated fund operating system, fund administrator, broker OMS, custodian or investor portal.
+This foundation is not a regulated fund operating system, fund administrator, broker OMS, custodian or investor portal. Production institutional readiness requires qualified legal, compliance, risk, operations and independent assurance review.
