@@ -1,0 +1,23 @@
+# Source Connectivity Audit
+
+This audit records what is present in the source repositories. It distinguishes code-level interfaces from publicly reachable deployed APIs. A local development server is not a cloud API.
+
+| Source | Verified source-side interface | Deployment connectivity | Integration action |
+|---|---|---|---|
+| AI Equity Research | Optional FastAPI router in `Projects/ai-equity-research-v2/daily_signal_api.py`; GET `/api/daily-signal/latest`; router must be mounted by its host application. POST `/scan` is deliberately excluded from this read-only hub. | The deployed Streamlit URL has not been verified to expose this router. | Confirm router mounting and expose an authenticated read-only v1 endpoint/envelope. |
+| TSFA Master V1.5 | `time-series/TSFA_MASTER_APP.py` selects and executes version source files in-process; V1.5 source is under `V1_5_TEMP_BACKUP/TSFA_Dual_Market_V1_5.py`. | No read-only HTTP API was identified in the inspected master wrapper. | Add a separate read-only export/API module in a future source-repository PR after confirming the deployed V1.5 code path. |
+| Quant Terminal | `projects/quant-terminal/server.py` has local GET routes including `/api/data`, `/api/universe`, `/api/walkforward`, `/api/portfolio`, `/api/pwf`, `/api/montecarlo`, `/api/stress`, `/api/mwf`, `/api/compare`, and `/api/exps`. | Local server binds to `127.0.0.1` (default port 8000); it is not the GitHub Pages deployment. If CSV data is absent, its backend can fall back to simulated data. | Use only local GET routes in a local deployment adapter; always retain the returned source label and distinguish simulation from CSV. Do not expose its local server publicly without a separate security review. |
+| IDX Terminal | `Projects/idx-terminal/idx_server.py` has local GET routes `/api/snapshot`, `/api/detail`, `/api/news`, `/api/holders`, and `/api/broker`. | Local server binds to loopback and selects an available local port; GitHub Pages itself does not host this Python server. | Add local GET adapter and normalize snapshot/detail provenance. Do not call its POST `/api/upload` from this hub. |
+| PE/VC Engine | `pevc-terminal/app.py` includes downloadable audit-trail and due-diligence CSV outputs; calculation functions live in `pevc-terminal/pevc_engine/engine.py`. | No read-only API route was identified in the inspected Streamlit app. | Add a versioned export envelope or a separate read-only API in a future source-repository PR. |
+
+## Deployment conclusion
+
+The current integrated Streamlit hub can open all five deployments, calculate portfolio/risk/NAV metrics from operator-supplied files, and query source systems that implement the versioned read-only API contract. It cannot securely reach Python servers bound to a user's `127.0.0.1` from Streamlit Community Cloud. That requires either running the hub locally on the same machine or deploying separately secured source APIs to reachable HTTPS endpoints.
+
+## Data integrity requirements
+
+1. Source adapters must never silently promote simulated values to live or historical market data.
+2. Every response must include source ID, timezone-aware `as_of`, currency where relevant, schema version and data-status classification.
+3. Use read-only routes only; source write routes and trade/order actions are out of scope.
+4. Keep each source application's existing deployment and data store independent until an explicit migration and reconciliation plan is approved.
+5. Do not infer exact deployed code versions from a GitHub default branch; verify the Streamlit deployment's repository, branch and entrypoint separately.
