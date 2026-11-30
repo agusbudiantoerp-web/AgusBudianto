@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.14.0",
-  "build_status": "validated_risk_inputs_and_bounded_api_timeouts",
+  "platform_version": "0.15.0",
+  "build_status": "hardened_governance_input_validation",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
