@@ -1,7 +1,7 @@
 {
   "platform_name": "Integrated Investment Platform",
-  "platform_version": "0.18.0",
-  "build_status": "source_identity_contract_hardened",
+  "platform_version": "0.19.0",
+  "build_status": "canonical_source_normalization",
   "safety_model": "isolated_hub_no_writes_to_source_apps",
   "modules": [
     {
@@ -76,6 +76,7 @@
     "market_data": "No unified feed",
     "event_bus": "Not implemented",
     "order_execution": "Disabled",
-    "fund_accounting": "Not implemented"
+    "fund_accounting": "Not implemented",
+    "source_normalization": "Canonical record normalization for instruments, market bars, research signals, portfolio positions and valuations; source data remains independently hosted."
   }
 }
