@@ -17,6 +17,7 @@ from core.analytics import (
     AnalyticsError,
     calculate_relative_risk,
     calculate_return_risk,
+    calculate_sector_stress,
     evaluate_portfolio_limits,
     parse_csv_upload,
     portfolio_snapshot,
@@ -190,6 +191,26 @@ elif page == "Portfolio & Risk Lab":
                 st.dataframe(limit_result["warnings"], use_container_width=True, hide_index=True)
             st.caption("Drawdown and volatility limits are evaluated when a return series is uploaded below. These controls are configurable monitoring, not regulatory compliance.")
             st.download_button("Export portfolio snapshot JSON", json.dumps(snapshot, indent=2), "portfolio_snapshot.json", "application/json")
+            st.subheader("Sector scenario stress testing")
+            st.caption("Provide one row per sector and scenario. Shock is a percentage price move, e.g. -20 for -20%. Sectors without a row are assumed unchanged.")
+            st.download_button("Download sector stress template", template_bytes("sector_stress_template.csv"), "sector_stress_template.csv", "text/csv")
+            stress_file = st.file_uploader("Upload scenario sector shocks CSV", type=["csv"], key="sector_stress_csv")
+            if stress_file:
+                try:
+                    shocks = parse_csv_upload(stress_file.getvalue(), {"scenario", "sector", "shock_pct"})
+                    stress = calculate_sector_stress(snapshot, shocks)
+                    st.dataframe([
+                        {k: v for k, v in result.items() if k != "contributors"}
+                        for result in stress["results"]
+                    ], use_container_width=True, hide_index=True)
+                    with st.expander("Stress scenario contributors"):
+                        for result in stress["results"]:
+                            st.markdown(f"**{result['scenario']}**")
+                            st.dataframe(result["contributors"], use_container_width=True, hide_index=True)
+                    st.caption(stress["methodology"])
+                    st.download_button("Export stress test JSON", json.dumps(stress, indent=2), "portfolio_stress_test.json", "application/json")
+                except AnalyticsError as exc:
+                    st.error(str(exc))
         except AnalyticsError as exc:
             st.error(str(exc))
 
