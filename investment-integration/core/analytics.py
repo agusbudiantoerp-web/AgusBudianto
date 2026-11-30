@@ -197,7 +197,8 @@ def reconcile_nav(opening_nav: Any, event_rows: list[dict[str, Any]]) -> dict[st
     opening = _d(opening_nav, "opening_nav", non_negative=True)
     signs = {
         "subscription": 1, "redemption": -1, "realized_pnl": 1,
-        "unrealized_pnl": 1, "income": 1, "expense": -1,
+        "unrealized_pnl": 1, "realized_loss": -1, "unrealized_loss": -1,
+        "income": 1, "expense": -1,
     }
     totals: dict[str, Decimal] = defaultdict(Decimal)
     seen: set[str] = set()
@@ -232,6 +233,8 @@ def reconcile_nav(opening_nav: Any, event_rows: list[dict[str, Any]]) -> dict[st
         "redemptions": str(-totals["redemption"]),
         "realized_pnl": str(totals["realized_pnl"]),
         "unrealized_pnl": str(totals["unrealized_pnl"]),
+        "realized_losses": str(-totals["realized_loss"]),
+        "unrealized_losses": str(-totals["unrealized_loss"]),
         "income": str(totals["income"]),
         "expenses": str(-totals["expense"]),
         "net_movement": str(net_movement),
