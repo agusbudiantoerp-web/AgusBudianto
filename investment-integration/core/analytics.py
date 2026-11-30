@@ -137,6 +137,8 @@ def portfolio_snapshot(position_rows: list[dict[str, Any]], price_rows: list[dic
 
 def calculate_return_risk(return_rows: list[dict[str, Any]], risk_free_rate_annual: float = 0.0) -> dict[str, float | int]:
     """Calculate descriptive historical risk from decimal daily returns (0.01 = +1%)."""
+    if not math.isfinite(risk_free_rate_annual) or risk_free_rate_annual <= -1:
+        raise AnalyticsError("risk_free_rate_annual must be finite and greater than -100%")
     if len(return_rows) < 2:
         raise AnalyticsError("At least two daily return observations are required")
     parsed: list[tuple[str, float]] = []
