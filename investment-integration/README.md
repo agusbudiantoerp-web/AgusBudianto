@@ -131,3 +131,8 @@ The Multi-Fund Exposure Lab can evaluate uploaded limits independently for each 
 ## Source identity and envelope validation (v0.18.0)
 
 The read-only API client now binds each response envelope to the source application selected for the request. `meta.source` must exactly match the stable source ID (for example `idx_terminal`), preventing one configured endpoint from silently presenting itself as another source. The validator also requires schema version `1.0`, an object or object-array data payload, timezone-aware ISO-8601 `meta.as_of`, and an allowlisted provenance status. Scalar entries in data arrays, unknown source IDs, mismatched source identities and invalid timestamps are rejected before the payload is returned to the UI. This is contract validation, not proof that the underlying financial data is independently correct.
+
+
+## Canonical source normalization (v0.19.0)
+
+Validated read-only envelopes can now be normalized into strict canonical records for instruments, market bars, research signals, portfolio positions and portfolio valuations. The normalizer binds each record to the selected source ID, inherits market-bar provenance from the envelope, rejects record/envelope source or status conflicts, and validates financial fields through the canonical dataclasses. The Read-only Data API Console presents a canonical table and JSON export for supported resources. Other allowlisted resources remain visible as validated raw envelopes until a canonical model is defined; they are not silently coerced. Normalization validates structure and consistency, not the economic accuracy or completeness of source data.
