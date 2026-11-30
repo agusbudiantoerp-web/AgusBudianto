@@ -1,6 +1,6 @@
 import unittest
 
-from core.analytics import AnalyticsError, calculate_relative_risk, calculate_return_risk, calculate_sector_stress, evaluate_portfolio_limits, portfolio_snapshot, reconcile_nav
+from core.analytics import AnalyticsError, calculate_relative_risk, calculate_return_risk, calculate_sector_stress, calculate_unitized_nav, evaluate_portfolio_limits, portfolio_snapshot, reconcile_nav
 
 
 class AnalyticsTests(unittest.TestCase):
