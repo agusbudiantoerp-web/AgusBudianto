@@ -21,6 +21,8 @@ def consolidate_fund_exposure(
         raise AnalyticsError("At least one fund position row is required")
     if not isinstance(price_rows, list):
         raise AnalyticsError("price_rows must be a list")
+    if any(not isinstance(row, dict) for row in price_rows):
+        raise AnalyticsError("Every market mark must be an object")
 
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in position_rows:
