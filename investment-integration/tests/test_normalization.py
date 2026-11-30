@@ -71,5 +71,21 @@ class SourceNormalizationTests(unittest.TestCase):
                 normalize_source_payload("ai_equity_research", "instruments", self.envelope(data=data))
 
 
+    def test_revalidates_envelope_schema_status_and_as_of(self):
+        invalid_envelopes = []
+        payload = self.envelope()
+        payload["schema_version"] = "2.0"
+        invalid_envelopes.append(payload)
+        payload = self.envelope()
+        payload["meta"]["data_status"] = "liv"
+        invalid_envelopes.append(payload)
+        payload = self.envelope()
+        payload["meta"]["as_of"] = "2026-11-30T09:00:00"
+        invalid_envelopes.append(payload)
+        for payload in invalid_envelopes:
+            with self.subTest(payload=payload), self.assertRaises(NormalizationError):
+                normalize_source_payload("ai_equity_research", "instruments", payload)
+
+
 if __name__ == "__main__":
     unittest.main()
