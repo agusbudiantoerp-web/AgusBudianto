@@ -73,6 +73,7 @@ pages = [
     "NAV Reconciliation",
     "Read-only Data API",
     "Adapter Health",
+    "Deployment Runbook",
     "Integration Blueprint",
     "Institutional Roadmap",
 ]
@@ -417,6 +418,43 @@ elif page == "Adapter Health":
         "Endpoint configuration is intentionally externalized. Set IIP_*_API_URL values only after "
         "a source application exposes a documented, authenticated, read-only API with a health route."
     )
+
+elif page == "Deployment Runbook":
+    st.title("Deployment & Operations Runbook")
+    st.caption("Deploy this hub as a new application. Existing five applications remain independent.")
+    st.info("Repository: agusbudiantoerp-web/AgusBudianto · Branch: feature/investment-integration-hub-foundation · Main file: investment-integration/app.py")
+    st.subheader("1 · Create a separate Streamlit deployment")
+    st.markdown("""
+1. In Streamlit Community Cloud choose **Create app**.
+2. Select repository **agusbudiantoerp-web/AgusBudianto**.
+3. Select branch **feature/investment-integration-hub-foundation**.
+4. Set main file path to **investment-integration/app.py**.
+5. Choose a new, distinct app name/subdomain and deploy.
+""")
+    st.subheader("2 · Configure API secrets only when source APIs exist")
+    st.code("""IIP_AI_EQUITY_API_URL = "https://<approved-api-host>"
+IIP_AI_EQUITY_API_TOKEN = "<issued-secret>"
+IIP_TSFA_API_URL = "https://<approved-api-host>"
+IIP_TSFA_API_TOKEN = "<issued-secret>"
+IIP_QUANT_API_URL = "https://<approved-api-host>"
+IIP_QUANT_API_TOKEN = "<issued-secret>"
+IIP_IDX_API_URL = "https://<approved-api-host>"
+IIP_IDX_API_TOKEN = "<issued-secret>"
+IIP_PEVC_API_URL = "https://<approved-api-host>"
+IIP_PEVC_API_TOKEN = "<issued-secret>" """, language="toml")
+    st.warning("Do not enter credentials into GitHub or chat. Do not use the five browser frontend URLs as API URLs. Streamlit Cloud cannot reach a service bound to 127.0.0.1 on a personal PC.")
+    st.subheader("3 · Smoke-test after deployment")
+    st.markdown("""
+- Executive Overview and Module Directory load.
+- Adapter Health safely reports Not configured until endpoints are provisioned.
+- Portfolio & Risk Lab works with the provided synthetic CSV templates.
+- NAV Reconciliation is tested only with synthetic data.
+- No source credentials appear in UI, logs or downloads.
+- All five original application URLs remain independently accessible.
+""")
+    st.subheader("4 · Live integration acceptance")
+    st.markdown("A source is marked connected only after authenticated HTTPS health and representative read-only data responses pass schema, timestamp, currency and provenance validation. See DEPLOYMENT_RUNBOOK.md and SOURCE_CONNECTIVITY.md in the repository for full requirements.")
+    st.caption("This page deploys no source APIs and does not authorize changes to the existing apps or Production.")
 
 elif page == "Integration Blueprint":
     st.title("Integration Blueprint")
