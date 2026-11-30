@@ -241,6 +241,120 @@ def reconcile_nav(opening_nav: Any, event_rows: list[dict[str, Any]]) -> dict[st
     }
 
 
+
+
+def calculate_unitized_nav(
+    opening_nav: Any,
+    opening_units: Any,
+    event_rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Calculate an illustrative unitized NAV ledger using event-time unit prices.
+
+    Subscriptions issue units and redemptions cancel units at the pre-event NAV/unit.
+    P&L, income and expense events change NAV but not units. This is not official
+    fund accounting: fees, equalization, swing pricing, tax and multi-class units
+    are intentionally outside this calculation.
+    """
+    nav = _d(opening_nav, "opening_nav", positive=True)
+    units = _d(opening_units, "opening_units", positive=True)
+    opening_nav_value = nav
+    opening_units_value = units
+    allowed = {
+        "subscription": "capital_in",
+        "redemption": "capital_out",
+        "realized_pnl": "nav_increase",
+        "unrealized_pnl": "nav_increase",
+        "realized_loss": "nav_decrease",
+        "unrealized_loss": "nav_decrease",
+        "income": "nav_increase",
+        "expense": "nav_decrease",
+    }
+    seen: set[str] = set()
+    parsed_events: list[tuple[datetime, str, dict[str, Any]]] = []
+    for row in event_rows:
+        event_id = str(row.get("event_id", "")).strip()
+        event_type = str(row.get("event_type", "")).strip().lower()
+        if not event_id or event_id in seen:
+            raise AnalyticsError("Each unitized NAV event requires a unique event_id")
+        seen.add(event_id)
+        if event_type not in allowed:
+            raise AnalyticsError(f"Unsupported unitized NAV event_type: {event_type}")
+        amount = _d(row.get("amount"), f"{event_id}.amount", positive=True)
+        effective_at = str(row.get("effective_at", "")).strip()
+        source = str(row.get("source", "")).strip()
+        currency = str(row.get("currency", "")).strip().upper()
+        if not effective_at or not source or not currency:
+            raise AnalyticsError(f"{event_id} requires effective_at, source and currency")
+        try:
+            parsed_at = datetime.fromisoformat(effective_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise AnalyticsError(f"{event_id}.effective_at must be ISO-8601") from exc
+        if parsed_at.tzinfo is None:
+            raise AnalyticsError(f"{event_id}.effective_at must include a timezone")
+        parsed_events.append((parsed_at, event_id, {
+            "event_id": event_id, "event_type": event_type, "amount": amount,
+            "source": source, "currency": currency, "effective_at": effective_at,
+        }))
+
+    currencies = {event[2]["currency"] for event in parsed_events}
+    if len(currencies) > 1:
+        raise AnalyticsError("Unitized NAV events must use one currency; FX conversion is not performed")
+
+    ledger = []
+    for _, event_id, event in sorted(parsed_events, key=lambda item: (item[0], item[1])):
+        event_type = event["event_type"]
+        amount = event["amount"]
+        unit_price_before = nav / units
+        units_delta = Decimal("0")
+        if event_type == "subscription":
+            units_delta = amount / unit_price_before
+            nav += amount
+            units += units_delta
+            nav_delta = amount
+        elif event_type == "redemption":
+            if amount > nav:
+                raise AnalyticsError(f"{event_id} redemption exceeds available NAV")
+            units_delta = -(amount / unit_price_before)
+            if abs(units_delta) > units:
+                raise AnalyticsError(f"{event_id} redemption exceeds outstanding units")
+            nav -= amount
+            units += units_delta
+            nav_delta = -amount
+        elif allowed[event_type] == "nav_increase":
+            nav += amount
+            nav_delta = amount
+        else:
+            nav -= amount
+            nav_delta = -amount
+        if nav <= 0 or units <= 0:
+            raise AnalyticsError(f"{event_id} leaves NAV or outstanding units at zero or below")
+        ledger.append({
+            **{k: v for k, v in event.items() if k != "amount"},
+            "amount": str(amount),
+            "unit_price_before": str(unit_price_before),
+            "units_delta": str(units_delta),
+            "nav_delta": str(nav_delta),
+            "closing_nav_after_event": str(nav),
+            "units_outstanding_after_event": str(units),
+            "nav_per_unit_after_event": str(nav / units),
+        })
+
+    closing_price = nav / units
+    return {
+        "opening_nav": str(opening_nav_value),
+        "opening_units": str(opening_units_value),
+        "opening_nav_per_unit": str(opening_nav_value / opening_units_value),
+        "closing_nav": str(nav),
+        "closing_units": str(units),
+        "closing_nav_per_unit": str(closing_price),
+        "unit_price_return_pct": str((closing_price / (opening_nav_value / opening_units_value) - 1) * 100),
+        "event_count": len(ledger),
+        "ledger": ledger,
+        "reconciliation_status": "calculated_unverified",
+        "methodology": "Illustrative event-time unitization: subscriptions issue and redemptions cancel units at pre-event NAV/unit; P&L, income and expenses affect NAV only. Excludes fees, equalization, swing pricing, tax, multi-class units and independent reconciliation.",
+    }
+
+
 def calculate_relative_risk(
     portfolio_rows: list[dict[str, Any]],
     benchmark_rows: list[dict[str, Any]],
