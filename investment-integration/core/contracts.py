@@ -83,18 +83,49 @@ class MarketBar:
         status = _required_text(payload, "data_status") if payload.get("data_status") else "unknown"
         if status not in {"live", "delayed", "historical", "snapshot", "simulated", "unknown"}:
             raise ContractError("data_status is not a supported provenance status")
+        opened = Decimal(_decimal(payload.get("open"), "open"))
+        high = Decimal(_decimal(payload.get("high"), "high"))
+        low = Decimal(_decimal(payload.get("low"), "low"))
+        close = Decimal(_decimal(payload.get("close"), "close"))
+        if high < max(opened, low, close):
+            raise ContractError("high must be greater than or equal to open, low, and close")
+        if low > min(opened, high, close):
+            raise ContractError("low must be less than or equal to open, high, and close")
         return cls(
             instrument_id=_required_text(payload, "instrument_id"),
             timestamp=_iso_datetime(payload.get("timestamp"), "timestamp"),
-            open=_decimal(payload.get("open"), "open"),
-            high=_decimal(payload.get("high"), "high"),
-            low=_decimal(payload.get("low"), "low"),
-            close=_decimal(payload.get("close"), "close"),
+            open=str(opened), high=str(high), low=str(low), close=str(close),
             volume=_decimal(payload.get("volume"), "volume"),
             currency=_required_text(payload, "currency").upper(),
             source=_required_text(payload, "source"),
             is_adjusted=payload["is_adjusted"],
             data_status=status,
+        )
+
+
+@dataclass(frozen=True)
+class PortfolioPosition:
+    portfolio_id: str
+    instrument_id: str
+    quantity: str
+    cost_basis: str
+    currency: str
+    valuation_time: str
+    source: str
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> "PortfolioPosition":
+        quantity = Decimal(_decimal(payload.get("quantity"), "quantity"))
+        if quantity <= 0:
+            raise ContractError("quantity must be greater than zero")
+        return cls(
+            portfolio_id=_required_text(payload, "portfolio_id"),
+            instrument_id=_required_text(payload, "instrument_id"),
+            quantity=str(quantity),
+            cost_basis=_decimal(payload.get("cost_basis"), "cost_basis"),
+            currency=_required_text(payload, "currency").upper(),
+            valuation_time=_iso_datetime(payload.get("valuation_time"), "valuation_time"),
+            source=_required_text(payload, "source"),
         )
 
 
@@ -154,6 +185,37 @@ class ResearchSignal:
             model_version=_required_text(payload, "model_version"),
             evidence=_required_text(payload, "evidence"),
             source=_required_text(payload, "source"),
+        )
+
+
+@dataclass(frozen=True)
+class FundLedgerEvent:
+    event_id: str
+    fund_id: str
+    event_type: str
+    amount: str
+    currency: str
+    effective_at: str
+    source: str
+    approval_id: str | None = None
+    investor_id: str | None = None
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> "FundLedgerEvent":
+        event_type = _required_text(payload, "event_type").lower()
+        allowed = {"subscription", "redemption", "realized_pnl", "unrealized_pnl", "income", "expense"}
+        if event_type not in allowed:
+            raise ContractError("event_type is not supported")
+        return cls(
+            event_id=_required_text(payload, "event_id"),
+            fund_id=_required_text(payload, "fund_id"),
+            event_type=event_type,
+            amount=_decimal(payload.get("amount"), "amount"),
+            currency=_required_text(payload, "currency").upper(),
+            effective_at=_iso_datetime(payload.get("effective_at"), "effective_at"),
+            source=_required_text(payload, "source"),
+            approval_id=(str(payload["approval_id"]).strip() if payload.get("approval_id") else None),
+            investor_id=(str(payload["investor_id"]).strip() if payload.get("investor_id") else None),
         )
 
 
