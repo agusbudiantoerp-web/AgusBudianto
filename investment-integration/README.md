@@ -141,3 +141,8 @@ Validated read-only envelopes can now be normalized into strict canonical record
 ## Normalization envelope hardening (v0.20.0)
 
 The canonical normalizer independently re-checks the envelope schema version, source identity, timezone-aware `as_of`, and allowed provenance status rather than relying solely on the API client's prior validation. This protects alternate callers and future internal workflows that may invoke normalization directly. Regression tests cover schema drift, unknown status values and timestamps without timezone information.
+
+
+## Source Data Import Center (v0.21.0)
+
+The isolated hub now accepts operator-supplied CSV exports and versioned JSON envelopes for five canonical resources: instruments, market bars, research signals, portfolio positions and portfolio valuations. CSV imports require an explicit timezone-aware as-of timestamp and an allowed provenance classification. JSON imports must identify the selected source exactly and pass the canonical envelope checks. Uploads are limited to 5 MB and 50,000 rows; duplicate canonical record keys are rejected. Imports are processed in session memory and can be exported as canonical JSON. No uploaded records are persisted, no source application is modified, and proprietary source columns are not guessed or silently mapped. CSV templates use the canonical field names shown in the UI.
