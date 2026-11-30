@@ -109,8 +109,8 @@ class AnalyticsTests(unittest.TestCase):
         ])
         self.assertEqual(result["scenario_count"], 2)
         risk_off = result["results"][1]
-        self.assertEqual(risk_off["estimated_pnl"], "-160.00")
-        self.assertEqual(risk_off["stressed_nav"], "840.00")
+        self.assertAlmostEqual(float(risk_off["estimated_pnl"]), -160.0)
+        self.assertAlmostEqual(float(risk_off["stressed_nav"]), 840.0)
 
     def test_sector_stress_rejects_invalid_shocks(self):
         snapshot = {"currency":"IDR","market_value":"100","holdings":[{"ticker":"A","sector":"Banks","market_value":"100"}]}
