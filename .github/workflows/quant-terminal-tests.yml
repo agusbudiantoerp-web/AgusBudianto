@@ -1,0 +1,35 @@
+name: Quant Terminal regression tests
+
+on:
+  push:
+    branches:
+      - main
+      - feature/quant-terminal-original-ui-live-integration
+    paths:
+      - "projects/quant-terminal/**"
+      - ".github/workflows/quant-terminal-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "projects/quant-terminal/**"
+      - ".github/workflows/quant-terminal-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: projects/quant-terminal
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        with:
+          python-version: "3.11"
+        uses: actions/setup-python@v5
+      - name: Compile Python modules
+        run: python -m compileall -q .
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -v
