@@ -1,0 +1,31 @@
+name: Planning Engineer Streamlit CI
+on:
+  push:
+    branches:
+      - main
+      - feature/planning-engine-streamlit
+      - feature/contract-clause-compliance-v2
+      - feature/contract-intelligence-three-layer
+    paths:
+      - "projects/planning-engine/**"
+      - ".github/workflows/planning-engine-ci.yml"
+  pull_request:
+    paths:
+      - "projects/planning-engine/**"
+      - ".github/workflows/planning-engine-ci.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/planning-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: projects/planning-engine/requirements.txt
+      - run: pip install -r requirements.txt pytest
+      - run: python -m compileall -q app.py engine pages
+      - run: pytest -q

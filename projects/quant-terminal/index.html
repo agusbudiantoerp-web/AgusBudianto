@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quant Terminal</title>
-<script>window.QT_TOKEN=''</script>
+<script>window.QT_TOKEN='__QT_TOKEN__'</script>
+<script src="qt-api-config.js"></script>
 <script src="qt-shim.js"></script>
 <style>
 :root{--bg:#070d1a;--pn:#0c1427;--bd:#1b2a4a;--tx:#d6e0f5;--mu:#7384a8;--up:#22d273;--dn:#ff4d5e;--ac:#3b9cff}
@@ -42,7 +43,7 @@ th:first-child,td:first-child{text-align:left}.up{color:var(--up)}.dn{color:var(
 <main>
 <section id="kpi"></section>
 <div class="p c8"><h2>Equity curve &amp; drawdown <span style="color:var(--ac)">— strategi</span> <span class="up">— buy &amp; hold</span></h2><canvas id="eq" style="height:330px"></canvas></div>
-<div class="p c4"><h2>Market monitor &amp; sinyal (grup aset terpilih)</h2><table id="mon"></table></div>
+<div class="p c4"><h2>Market monitor &amp; sinyal (grup aset terpilih) <button onclick="openStreamlitTerminal()" style="float:right;padding:3px 8px;font-size:10px">Buka Streamlit app</button></h2><div id="mon-live-status" style="color:var(--mu);font-size:10px;margin-bottom:6px">Menunggu data harga Yahoo Finance…</div><div style="overflow-x:auto"><table id="mon"></table></div><div id="mon-live-errors" style="color:var(--dn);font-size:10px;margin-top:5px"></div></div>
 <div class="p c5"><h2>Return bulanan (%)</h2><canvas id="mo" style="height:150px"></canvas></div>
 <div class="p c3"><h2>Metrik risiko</h2><table id="risk"></table></div>
 <div class="p c4"><h2>Distribusi P&amp;L harian (%)</h2><canvas id="hist" style="height:150px"></canvas></div>
@@ -58,7 +59,9 @@ th:first-child,td:first-child{text-align:left}.up{color:var(--up)}.dn{color:var(
 <div id="zkpi" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"></div>
 <div style="margin-top:10px"><button onclick="zTest()">Uji koneksi (≈1 request)</button> &nbsp; <button onclick="zSync('backfill')">Unduh riwayat harian LQ45</button> &nbsp; <button onclick="zSync('daily')">Perbarui harian</button> &nbsp; Saham tambahan <input id="zex" placeholder="mis. GOTO, BUKA" style="width:150px"> &nbsp; <span id="zmsg" style="color:var(--mu)"></span></div>
 <div id="zlog" style="margin-top:8px;color:var(--mu)"></div>
-<small style="color:var(--mu)"><b>Cara memakai:</b> (1) buat file <b>zapi_key.txt</b> di folder aplikasi berisi API key Anda, lalu restart server (key hanya dibaca server dan tidak pernah dikirim ke browser — jangan menempelkannya ke chat/forum); (2) <b>Uji koneksi</b>; (3) <b>Unduh riwayat</b> sekali untuk mengganti data simulasi dengan data harian riil (halaman memuat ulang sendiri); (4) <b>Perbarui harian</b> tiap hari bursa (hanya 1 request/hari). Paket gratis Zapi 600 request/bulan: hitungan di sini hanya perkiraan lokal, hitungan resmi ada di dashboard Zapi. Zapi adalah agregator pihak ketiga yang mengambil data dari sumber lain (bukan feed resmi bursa), harga tidak disesuaikan aksi korporasi (split/dividen), dan syarat penggunaannya perlu Anda baca sendiri. Bukan saran investasi.</small></div>
+<div style="margin-top:10px;border-top:1px solid var(--bd);padding-top:8px"><b>Snapshot harga live — Pluang/Zapi</b> &nbsp; <button onclick="zMarket()">Ambil snapshot live (1 request)</button> &nbsp; <label style="display:inline-flex">Watchlist <input id="zwatch" value="BBCA,BBRI,BMRI,TLKM,ASII" style="width:220px"></label> &nbsp; <span id="zmarketmsg" style="color:var(--mu)">Tidak berjalan otomatis; klik untuk mengambil snapshot.</span></div>
+<div style="overflow-x:auto;margin-top:6px"><table id="zmarket"></table></div>
+<small style="color:var(--mu)"><b>Cara memakai:</b> (1) buat file <b>zapi_key.txt</b> di folder aplikasi berisi API key Anda, lalu restart server (key hanya dibaca server dan tidak pernah dikirim ke browser — jangan menempelkannya ke chat/forum); (2) <b>Uji koneksi</b>; (3) <b>Unduh riwayat</b> sekali untuk mengganti data simulasi dengan data harian riil (halaman memuat ulang sendiri); (4) <b>Perbarui harian</b> tiap hari bursa (hanya 1 request/hari). Backtest, grafik ekuitas, screener, dan optimisasi memakai CSV historis harian; data ini bukan kutipan intraday. Order book dan running trades pada panel Order flow dapat memakai Zapi saat sumber Zapi dipilih. Paket gratis Zapi 600 request/bulan: hitungan di sini hanya perkiraan lokal, hitungan resmi ada di dashboard Zapi. Zapi adalah agregator pihak ketiga (bukan feed resmi bursa), harga historis tidak disesuaikan aksi korporasi (split/dividen), dan syarat penggunaannya perlu Anda baca sendiri. Bukan saran investasi.</small></div>
 <div class="p" id="flow" style="grid-column:1/-1"><h2>Order flow — order book, tape &amp; broker summary &nbsp; Saham <select id="fsym" style="width:90px" onchange="FRESET()"></select> Lot besar ≥ <input id="fbig" type="number" value="300" style="width:60px"> kecil ≤ <input id="fsm" type="number" value="20" style="width:50px"> Jendela <input id="fwin" type="number" value="300" style="width:55px"> dtk &nbsp; Sumber <select id="fsel" style="width:150px" onchange="FSEL()"><option value="auto">Lokal (file/simulasi)</option><option value="zapi">Zapi (memakai kuota)</option></select> <select id="fint" style="width:80px" onchange="flowTick()" title="Interval live untuk mode Zapi (minimal 15 dtk karena cache sumber). Sumber lokal selalu 1 dtk."><option value="15">15 dtk</option><option value="30" selected>30 dtk</option><option value="60">60 dtk</option><option value="120">120 dtk</option><option value="300">300 dtk</option></select> &nbsp; <button onclick="flowPoll()" title="Satu kali ambil data">Segarkan</button> <button onclick="FB=1;flowPoll()" title="Mode Zapi: +1 request (di-cache 5 menit)">Muat broker</button> <button id="fbtn" onclick="flowToggle()">Mulai live</button> &nbsp; <span id="fsrc" style="font-weight:400"></span></h2>
 <div id="flive" style="margin-bottom:6px"></div>
 <div id="fwarn" style="margin-bottom:8px"></div>
@@ -69,7 +72,7 @@ th:first-child,td:first-child{text-align:left}.up{color:var(--up)}.dn{color:var(
 <div><small style="color:var(--mu)">Cumulative volume delta, lot (jendela terakhir): semua / besar / kecil</small><canvas id="fcvd" style="height:330px"></canvas></div>
 <div style="max-height:350px;overflow:auto"><small style="color:var(--mu)">Tape (◆ = lot besar)</small><table id="ftape"></table></div></div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:10px"><div><table id="fgrp"></table></div><div><table id="fbrk"></table></div></div>
-<small style="color:var(--mu)"><b>Baca dengan hati-hati:</b> order book bersifat anonim, jadi alat ini tidak bisa mengetahui siapa yang bertransaksi. "Besar/kecil" hanyalah ambang lot yang Anda tentukan; sisi beli/jual berasal dari sisi agresor. Dinding di buku bisa dibatalkan kapan saja, dan hasilnya heuristik jangka sangat pendek yang tidak menjamin arah harga. Data riil memerlukan file feed dari sumber Anda sendiri (lihat <b>orderflow/README.txt</b>); tanpa itu panel memakai SIMULASI. Bukan saran investasi.</small></div>
+<small style="color:var(--mu)"><b>Baca dengan hati-hati:</b> order book bersifat anonim, jadi alat ini tidak bisa mengetahui siapa yang bertransaksi. "Besar/kecil" hanyalah ambang lot yang Anda tentukan; sisi beli/jual berasal dari sisi agresor. Dinding di buku bisa dibatalkan kapan saja, dan hasilnya heuristik jangka sangat pendek yang tidak menjamin arah harga. Sumber Zapi memakai order book dan running trades Pluang melalui API (polling, bukan feed tick-by-tick resmi); jika memilih Lokal, panel membaca file feed Anda sendiri (lihat <b>orderflow/README.txt</b>) atau menampilkan SIMULASI bila file tidak ada. Periksa label sumber sebelum menafsirkan hasil. Bukan saran investasi.</small></div>
 <div class="p" style="grid-column:1/-1"><h2>Backtest universe — satu strategi atas semua saham &nbsp; <button onclick="uni()">Jalankan semua saham</button> &nbsp; <label style="display:inline-flex"><input type="checkbox" id="ulq" checked style="width:auto"> hanya LQ45 (grup IDX)</label> &nbsp; <span id="umsg" style="color:var(--mu);font-weight:400">memakai strategi &amp; parameter di bar atas</span></h2>
 <div id="ukpi" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px"></div>
 <canvas id="ueq" style="height:220px;margin:10px 0"></canvas><div style="overflow-x:auto;max-height:340px"><table id="utb"></table></div></div>
@@ -268,7 +271,7 @@ function flowRender(d){
  const b=d.brk;
  if(b){tbl('fgrp',['Kelompok broker'+(sim?' (kode simulasi)':b.mapped?'':' (belum dipetakan)')+(b.partial?' — hanya 10 broker net teratas per sisi; klasifikasi lokal/asing versi Pluang':''),'Beli (lot)','Jual (lot)','Net (lot)'],b.groups.map(g=>[[g.g],[f2(g.buy,0)],[f2(g.sell,0)],[f2(g.net,0),cl(g.net)]]));
   const R=Math.max(b.buyers.length,b.sellers.length);tbl('fbrk',['Net beli teratas','Net lot','Net jual teratas','Net lot'],Array.from({length:R},(_,i)=>[[b.buyers[i]?b.buyers[i].b+' ('+b.buyers[i].g+')':''],[b.buyers[i]?f2(b.buyers[i].net,0):'','up'],[b.sellers[i]?b.sellers[i].b+' ('+b.sellers[i].g+')':''],[b.sellers[i]?f2(b.sellers[i].net,0):'','dn']]).concat([[['Konsentrasi 5 pembeli teratas'],[b.conc==null?'—':pc(b.conc)],[''],['']]]))}
- else{$('fgrp').innerHTML=`<tr><td style="color:var(--mu)">${d.src=='ZAPI'?'Klik <b>Muat broker</b> untuk mengambil broker summary (1 request tambahan).':'Broker summary tidak tersedia (tulis orderflow/live/&lt;SIMBOL&gt;_broker.csv).'}</td></tr>`;$('fbrk').innerHTML=''}
+ else{if(d.brk_error){$('fgrp').textContent='Broker summary gagal: '+d.brk_error}else{$('fgrp').innerHTML=`<tr><td style="color:var(--mu)">${d.src=='ZAPI'?'Klik <b>Muat broker</b> untuk mengambil broker summary (1 request tambahan).':'Broker summary tidak tersedia (tulis orderflow/live/&lt;SIMBOL&gt;_broker.csv).'}</td></tr>`}$('fbrk').innerHTML=''}
 
 }
 
@@ -277,9 +280,19 @@ async function zStatus(){let d;try{d=await (await fetch('/api/zapi/status')).jso
  if(!d||!d.sync)return;
  const S=d.sync;
  $('zst').innerHTML=d.key?`<span style="color:var(--up)">● API key terdeteksi ${d.hint}</span>`:'<span style="color:var(--dn)">○ API key belum diisi</span> <span style="color:var(--mu);font-weight:400">— buat file zapi_key.txt di folder aplikasi (isi: key Anda saja), lalu restart server</span>';
- kp('zkpi',[['Kuota lokal terpakai (perkiraan)',d.used+' / '+d.budget,d.used>=d.budget*.9?'dn':''],['Bulan',d.month,''],['Sumber data terminal',d.src=='CSV'?'CSV (data riil)':'SIMULASI',d.src=='CSV'?'up':'dn'],['Berkas saham di data/',d.n_files,''],['Biaya unduh riwayat',d.cost_backfill+' request',''],['Biaya pembaruan harian',d.cost_daily+' request','']]);
+ kp('zkpi',[['Kuota lokal terpakai (perkiraan)',d.used+' / '+d.budget,d.used>=d.budget*.9?'dn':''],['Bulan',d.month,''],['Sumber backtest',d.src=='CSV'?'CSV historis':'SIMULASI',d.src=='CSV'?'up':'dn'],['Berkas saham di data/',d.n_files,''],['Tanggal historis tertinggal',d.history_latest||'—',''],['Tanggal terbaru dalam CSV',d.history_latest_symbol_date||'—',''],['Biaya unduh riwayat',d.cost_backfill+' request',''],['Biaya pembaruan harian',d.cost_daily+' request','']]);
  $('zlog').innerHTML=(S.running?`Berjalan (${S.mode==='backfill'?'unduh riwayat':'pembaruan harian'}): ${S.done}/${S.total} · ${S.current}`:S.finished?`${S.message}`:'')+(S.errors&&S.errors.length?'<br><span style="color:var(--dn)">'+S.errors.join('<br>')+'</span>':'')+(d.dropped&&d.dropped.length?'<br>Dilewati saat dimuat (riwayat jauh lebih pendek dari yang lain): '+d.dropped.join(', '):'');
  if(S.running){ZRUN=true;if(!ZT)ZT=setInterval(zStatus,1500)}else{if(ZT){clearInterval(ZT);ZT=null}if(ZRUN){ZRUN=false;if(S.written>0){$('zmsg').textContent='data diperbarui — memuat ulang halaman…';setTimeout(()=>location.reload(),1500)}}}}
+async function zMarket(){
+  const box=$('zmarketmsg');box.textContent='mengambil snapshot…';
+  const q=new URLSearchParams({codes:$('zwatch').value||'BBCA,BBRI,BMRI,TLKM,ASII'});
+  try{const r=await sfetch('/api/zapi/market?'+q);if(r.status===403){box.textContent='token ditolak — buka lewat http://localhost:8000';return}
+   const d=await r.json();if(d.error){box.textContent=d.error;return}
+   const fmt=v=>v==null?'—':Number(v).toLocaleString('id-ID',{maximumFractionDigits:2});
+   const rows=d.rows||[];$('zmarket').innerHTML='<tr>'+['Kode','Last','Bid','Ask','Open','High','Low','Prev Close','Change %','Volume'].map(x=>'<th>'+x+'</th>').join('')+'</tr>'+
+    rows.map(x=>'<tr><td>'+x.code+'</td><td>'+fmt(x.last)+'</td><td>'+fmt(x.bid)+'</td><td>'+fmt(x.ask)+'</td><td>'+fmt(x.open)+'</td><td>'+fmt(x.high)+'</td><td>'+fmt(x.low)+'</td><td>'+fmt(x.previous_close)+'</td><td class="'+(x.change_pct>=0?'up':'dn')+'">'+(x.change_pct==null?'—':fmt(x.change_pct)+'%')+'</td><td>'+fmt(x.volume)+'</td></tr>').join('');
+   box.textContent=(d.message||'Snapshot diterima')+' · '+d.source+' · diterima '+new Date(d.received_at).toLocaleString('id-ID')+' · kuota '+d.used+'/'+d.budget+' · cache 30 dtk';
+  }catch(e){box.textContent='gagal menghubungi server'} }
 async function zAct(path,body,ask){if(ask&&!confirm(ask))return;$('zmsg').textContent='…';let r,d;
  try{r=await sfetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});if(r.status==403){$('zmsg').textContent='token ditolak — buka terminal lewat http://localhost:8000 (bukan file index.html) lalu muat ulang';return}d=await r.json()}catch(e){$('zmsg').textContent='gagal menghubungi server';return}
  $('zmsg').textContent=d.error?d.error:(d.foreign!==undefined?`koneksi OK — ${d.foreign} broker asing, ${d.local} lokal; kuota ${d.used}/${d.budget}`:'sinkronisasi dimulai');zStatus()}
@@ -365,13 +378,42 @@ if(L.cmp){const d=L.cmp,bs=[...d.rows].sort((a,b)=>b.sharpe-a.sharpe);h+=`<h2>Pe
  h+=`<h2>Catatan &amp; keterbatasan</h2><ul><li>${src=='simulasi'?'<b>Data adalah SIMULASI</b> — angka tidak mencerminkan pasar sesungguhnya.':'Data dari file CSV pengguna.'}</li><li>Eksekusi di harga close; tanpa slippage, likuiditas, suspensi, atau aksi korporasi.</li><li>Hasil backtest tidak menjamin kinerja masa depan. Dokumen ini alat riset, bukan saran investasi.</li></ul>`;
  const css='body{font:13px/1.5 Segoe UI,system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1a2233}h1{font-size:20px}h2{font-size:15px;margin:26px 0 8px;border-bottom:1px solid #d8deea;padding-bottom:4px}table{border-collapse:collapse;margin:8px 0;font-size:12px}th,td{border:1px solid #d8deea;padding:3px 8px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#f2f5fa}.lg{font-size:12px;margin-bottom:6px}';
  dl(`quant_laporan_${new Date().toISOString().slice(0,10)}.html`,`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Laporan Quant Terminal</title><style>${css}</style></head><body><h1>Laporan Quant Terminal</h1><div>Dibuat ${new Date().toLocaleString('id-ID')}</div>${h}</body></html>`,'text/html',false);$('xmsg').textContent='laporan HTML diunduh'}
-function tbl(id,head,rows){$(id).innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>`<td class="${c[1]||''}">${c[0]}</td>`).join('')+'</tr>').join('')}
+function tbl(id,head,rows){$(id).innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>{const tip=c[2]?String(c[2]).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):'';return `<td class="${c[1]||''}"${tip?` title="${tip}"`:''}>${c[0]}</td>`}).join('')+'</tr>').join('')}
+
+// Yahoo Finance quote refresh. The quote timestamp and age are always shown; never label delayed data as real-time.
+let YAHOO_REFRESH_BUSY = false;
+function renderYahooUnavailable(message) {
+  const status = document.getElementById('mon-live-status');
+  const errors = document.getElementById('mon-live-errors');
+  const rows = (LAST.run && LAST.run.monitor || []).map(m => [
+    [m.s], ['—'], ['—'], ['—'], ['—'],
+    [m.sig + (m.sig ? '*' : ''), m.sig==='LONG'?'up':m.sig==='SHORT'?'dn':'',
+     'Sinyal dari riwayat harian; bukan harga live']
+  ]);
+  tbl('mon',['Simbol','Last','Chg%','Hi(5d)','Lo(5d)','Sinyal'],rows);
+  if (status) status.textContent = 'HARGA LIVE TIDAK TERSEDIA · ' + message;
+  if (errors) errors.textContent = 'Nilai harga historis/simulasi sengaja tidak ditampilkan sebagai harga terkini.';
+}
+
+function refreshYahooMonitor() {
+  if (!LAST.run) return;
+  renderYahooUnavailable('Harga intraday dipindahkan ke aplikasi Streamlit. Gunakan tombol Buka Streamlit app untuk membuka aplikasi mandiri.');
+  const status = document.getElementById('mon-live-status');
+  if (status) status.textContent = 'LIVE MONITOR DI STREAMLIT · GitHub Pages hanya menjalankan frontend statis.';
+}
+function openStreamlitTerminal() {
+  const appUrl = String(window.QT_STREAMLIT_APP_URL || '').trim();
+  const target = appUrl || 'https://github.com/agusbudiantoerp-web/ulilabsyor89/blob/main/projects/quant-terminal/STREAMLIT_DEPLOYMENT.md';
+  window.open(target, '_blank', 'noopener');
+}
+
+
 async function run(){
  $('msg').textContent='menghitung…';
  const q=new URLSearchParams({asset:$('asset').value||'NQ',fast:$('fast').value,slow:$('slow').value,stop:$('stop').value,cap:$('cap').value,mode:$('mode').value,fee:$('fee').value,strat:$('strat').value,vm:$('vm').value,rules:$('rules').checked?1:0});
  const d=await (await fetch('/api/data?'+q)).json();
  if(d.error){$('msg').textContent=d.error;return}
- d.key=qs().toString();LAST.run=d;
+ d.key=qs().toString();LAST.run=d;setTimeout(refreshYahooMonitor,250);
  G=d.groups;if(!$('asset').options.length){$('asset').innerHTML=Object.entries(G).filter(e=>e[1].length).map(([g,l])=>`<optgroup label="${g=='IDX'?'IDX (Rupiah)':'Global (USD)'}">`+l.map(s=>`<option>${s}</option>`).join('')+'</optgroup>').join('');$('asset').value=d.asset;flowSyms()}
  const C=d.ccy,dec=C=='Rp'?0:2;
  const s=d.stats,b=d.base,cap=+$('cap').value,n=d.eq.length,dp=d.eq[n-1]-d.eq[n-2];
@@ -388,6 +430,7 @@ async function run(){
   x.textAlign='center';[0,.25,.5,.75,1].forEach(t=>x.fillText(d.dates[Math.min(n-1,Math.round(t*(n-1)))],L+t*W,h-3))}
  // monitor
  tbl('mon',['Simbol','Last','Chg%','Hi(5d)','Lo(5d)','Sinyal'],d.monitor.map(m=>[[m.s],[f2(m.last,m.s=='IHSG'?2:dec)],[f2(m.pct)+'%',cl(m.pct)],[f2(m.hi,m.s=='IHSG'?2:dec)],[f2(m.lo,m.s=='IHSG'?2:dec)],[m.sig,m.sig=='LONG'?'up':m.sig=='SHORT'?'dn':'']]));
+ refreshYahooMonitor();
  // monthly
  {const ys=[...new Set(Object.keys(d.month).map(k=>k.split('-')[0]))],mm=['J','F','M','A','M','J','J','A','S','O','N','D'];
   heat('mo',ys.map(y=>mm.map((_,i)=>d.month[y+'-'+(i+1)]??null)),ys,mm,v=>rg(v,8),v=>f2(v,1))}

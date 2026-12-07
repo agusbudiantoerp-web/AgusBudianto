@@ -14,7 +14,7 @@ Endpoint yang dipakai (semua GET https://api.zapi.ink/v1/<kategori:sumber>/<endp
   finance:pluang/running-trades  cetakan transaksi (sisi agresor BUY/SELL)           -> panel Order flow
   finance:pluang/broker-summary  10 broker net beli/jual teratas                     -> panel Order flow (opsional)
   finance:pluang/brokers         klasifikasi broker LOCAL/FOREIGN versi Pluang       -> pengelompokan broker"""
-import json, os, socket, threading, time, urllib.error, urllib.parse, urllib.request
+import json, math, os, socket, threading, time, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -60,13 +60,26 @@ def usage():
     return d if d.get("month") == m else {"month": m, "count": 0}
 
 
-def _bump():
+def _reserve_request():
+    """Atomically reserve one local API request so concurrent callers cannot overspend the budget."""
     with LOCK:
-        d = usage(); d["count"] = int(d.get("count", 0)) + 1
+        d = usage()
+        count = int(d.get("count", 0))
+        limit = budget()
+        if count >= limit:
+            raise ZapiError(f"Anggaran request lokal bulan ini habis ({count}/{limit}). Naikkan ZAPI_BUDGET bila paket Anda lebih besar, atau tunggu bulan depan.")
+        d["count"] = count + 1
         tmp = USAGE_FILE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(d, f)
-        os.replace(tmp, USAGE_FILE)
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(d, f)
+            os.replace(tmp, USAGE_FILE)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
         return d["count"]
 
 
@@ -93,9 +106,7 @@ def call(path, params=None, ttl=0, timeout=25):
         hit = CACHE.get(url)
     if hit and hit[0] > time.time():
         return hit[1]
-    if remaining() <= 0:
-        raise ZapiError(f"Anggaran request lokal bulan ini habis ({usage()['count']}/{budget()}). Naikkan ZAPI_BUDGET bila paket Anda lebih besar, atau tunggu bulan depan.")
-    _bump()
+    _reserve_request()
     req = urllib.request.Request(url, headers={"x-api-key": key, "Accept": "application/json", "User-Agent": "QuantTerminal/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -150,6 +161,19 @@ def broker_summary(code):
     return call("finance:pluang/broker-summary", {"code": code, "net": "true"}, ttl=300)
 
 
+def market_summary(codes):
+    """Snapshot quote IDX dari Pluang; satu request untuk daftar kode, cache 30 detik."""
+    clean = list(dict.fromkeys(str(x).strip().upper() for x in codes if str(x).strip()))
+    if not clean:
+        raise ZapiError("Daftar saham untuk snapshot live kosong.")
+    return call("finance:pluang/summary", {"codes": ",".join(clean[:20])}, ttl=30, timeout=30)
+
+
+def indicative_quote(code):
+    """Fallback harga indikatif Pluang untuk satu kode, cache 30 detik."""
+    return call("finance:pluang/quote", {"code": str(code).strip().upper()}, ttl=30, timeout=30)
+
+
 def stock_history(code, frm):
     return call("finance:idx/stock-history", {"code": code, "from": frm}, ttl=60, timeout=60)
 
@@ -162,6 +186,64 @@ def stock_summary(day):
 SYNC = dict(running=False, mode=None, total=0, done=0, current="", errors=[], skipped=[], written=0, started=0, finished=0, ok=False, message="")
 
 
+def _write_history(fp, rows):
+    """Merge provider history into an existing CSV by date and replace atomically.
+
+    Existing dates are retained when the provider omits them; provider values
+    take precedence for dates present in the new response.
+    """
+    merged = {}
+    if os.path.isfile(fp):
+        try:
+            with open(fp, newline="", encoding="utf-8-sig") as f:
+                reader = __import__("csv").DictReader(f)
+                if not reader.fieldnames or not {"Date", "Close"}.issubset(set(reader.fieldnames)):
+                    raise ZapiError(f"Format CSV lama tidak dikenali; berkas tidak diubah: {os.path.basename(fp)}")
+                for row in reader:
+                    day = str(row.get("Date", ""))[:10]
+                    close = row.get("Close")
+                    if not day or not close:
+                        continue
+                    try:
+                        date.fromisoformat(day)
+                        close_value = float(close)
+                        volume_value = float(row.get("Volume") or 0)
+                        if math.isfinite(close_value) and close_value > 0 and math.isfinite(volume_value) and volume_value >= 0:
+                            merged[day] = (close_value, volume_value)
+                    except (TypeError, ValueError):
+                        continue
+        except (OSError, UnicodeError) as e:
+            raise ZapiError(f"Tidak dapat membaca CSV lama {os.path.basename(fp)}: {e}")
+    for day, close, volume in rows:
+        try:
+            day = str(day)[:10]
+            date.fromisoformat(day)
+            close_value = float(close)
+            volume_value = float(volume or 0)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(close_value) or close_value <= 0 or not math.isfinite(volume_value) or volume_value < 0:
+            continue
+        merged[day] = (close_value, volume_value)
+    if not merged:
+        raise ZapiError(f"Tidak ada baris riwayat valid untuk {os.path.basename(fp)}")
+    tmp = fp + ".tmp"
+    try:
+        with open(tmp, "w", newline="", encoding="utf-8") as f:
+            f.write("Date,Close,Volume\n")
+            for day in sorted(merged):
+                close, volume = merged[day]
+                f.write(f"{day},{close},{volume}\n")
+        os.replace(tmp, fp)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    return len(merged)
+
+
 def _csv_last_date(fp):
     try:
         with open(fp, encoding="utf-8") as f:
@@ -172,7 +254,20 @@ def _csv_last_date(fp):
 
 
 def _fresh(fp):
-    return os.path.isfile(fp) and time.time() - os.path.getmtime(fp) < 20 * 3600 and (_csv_last_date(fp) or "") != ""
+    """Skip only populated CSVs that are recent in both file time and trading date."""
+    if not os.path.isfile(fp) or time.time() - os.path.getmtime(fp) >= 20 * 3600:
+        return False
+    last = _csv_last_date(fp)
+    if not last:
+        return False
+    try:
+        with open(fp, encoding="utf-8") as f:
+            rows = sum(1 for line in f if line.strip()) - 1
+        last_day = date.fromisoformat(last[:10])
+    except (OSError, ValueError):
+        return False
+    age_days = (wib_today() - last_day).days
+    return rows >= 100 and 0 <= age_days <= 4
 
 
 def wib_today():
@@ -203,7 +298,7 @@ def _run(mode, symbols, data_dir, years, on_done):
         n, todo = plan(mode, symbols, data_dir)
         S.update(total=n, done=0, skipped=[s for s in symbols if s not in todo] if mode == "backfill" else [])
         if mode == "backfill":
-            frm = (date.today() - timedelta(days=int(365 * years))).isoformat()
+            frm = (wib_today() - timedelta(days=int(365 * years))).isoformat()
             for i, s in enumerate(todo):
                 S.update(current=s, done=i)
                 try:
@@ -218,10 +313,11 @@ def _run(mode, symbols, data_dir, years, on_done):
                 if len(rows) < 100:
                     S["errors"].append(f"{s}: riwayat terlalu pendek ({len(rows)} bar)"); continue
                 fp = os.path.join(data_dir, f"{s}.JK.csv")
-                with open(fp + ".tmp", "w", encoding="utf-8") as f:
-                    f.write("Date,Close,Volume\n")
-                    f.writelines(f"{a},{b},{c}\n" for a, b, c in rows)
-                os.replace(fp + ".tmp", fp); S["written"] += 1
+                try:
+                    _write_history(fp, rows)
+                    S["written"] += 1
+                except ZapiError as e:
+                    S["errors"].append(f"{s}: {e}")
         else:
             files = [f[:-7] for f in os.listdir(data_dir) if f.endswith(".JK.csv")]
             for i, day in enumerate(todo):
@@ -239,12 +335,15 @@ def _run(mode, symbols, data_dir, years, on_done):
                 for s in files:
                     r = m.get(s)
                     fp = os.path.join(data_dir, f"{s}.JK.csv")
-                    if r and r.get("Close") and str(r.get("Date", ""))[:10] == day and (_csv_last_date(fp) or "") < day:
-                        with open(fp, "a", encoding="utf-8") as f:
-                            f.write(f"{day},{float(r['Close'])},{float(r.get('Volume') or 0)}\n")
-                        S["written"] += 1
-        S["ok"] = S["written"] > 0
-        S["message"] = f"selesai: {S['written']} berkas/baris diperbarui, {len(S['skipped'])} dilewati, {len(S['errors'])} galat"
+                    if r and r.get("Close") and str(r.get("Date", ""))[:10] == day:
+                        try:
+                            _write_history(fp, [(day, r["Close"], r.get("Volume") or 0)])
+                            S["written"] += 1
+                        except ZapiError as e:
+                            S["errors"].append(f"{s} {day}: {e}")
+        S["ok"] = S["written"] > 0 and not S["errors"]
+        unit = "berkas" if mode == "backfill" else "baris"
+        S["message"] = f"selesai: {S['written']} {unit} diperbarui, {len(S['skipped'])} dilewati, {len(S['errors'])} galat"
         if S["written"] and on_done:
             on_done()
     except Exception as e:  # jaga agar thread tidak mati diam-diam
