@@ -2,6 +2,18 @@
 (function () {
   if (!location.pathname.endsWith("/") && !/\.html?$/.test(location.pathname)) { location.replace(location.pathname + "/" + location.search + location.hash); return; }
   const realFetch = window.fetch.bind(window);
+  const API_BASE = String(window.QT_API_BASE || "").replace(/\/$/, "");
+  const LIVE_ROUTES = (path, query) => path === "/api/health" || path === "/api/yahoo/market" || (path.startsWith("/api/zapi/")) ||
+    (path === "/api/orderflow" && new URLSearchParams(query).get("src") === "zapi");
+  function apiAccessToken() {
+    let token = "";
+    try { token = sessionStorage.getItem("qt_api_access_token") || ""; } catch (e) {}
+    if (!token) {
+      token = window.prompt("Masukkan token akses backend Quant Terminal (diberikan oleh administrator deployment):") || "";
+      if (token) { try { sessionStorage.setItem("qt_api_access_token", token); } catch (e) {} }
+    }
+    return token;
+  }
   const ov = document.createElement("div");
   ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:#070d1a;color:#d6e0f5;display:flex;align-items:center;justify-content:center;font:14px 'Segoe UI',system-ui,sans-serif;text-align:center;padding:24px";
   ov.innerHTML = '<div><div style="font-size:18px;margin-bottom:8px">Quant Terminal</div><div id="qt-ov-msg" style="color:#7384a8;white-space:pre-wrap;max-width:880px;text-align:left;font-size:13px">Memuat…</div></div>';
@@ -69,6 +81,16 @@
     if (!m) return realFetch(u, o);
     const path = m[1], query = m[2] || "", method = (o.method || "GET").toUpperCase();
     if (path === "/api/exps") return exps(method, o);
+    // Route Zapi calls to the trusted cloud Python service, never to browser Pyodide.
+    if (API_BASE && LIVE_ROUTES(path, query)) {
+      const headers = new Headers(o.headers || {});
+      if (path !== "/api/zapi/status" && path !== "/api/yahoo/market" && path !== "/api/health") {
+        const accessToken = apiAccessToken();
+        if (!accessToken) return Promise.resolve(new Response(JSON.stringify({error:"Token akses backend belum diisi."}), {status:401, headers:{"Content-Type":"application/json"}}));
+        headers.set("X-QT-Token", accessToken);
+      }
+      return realFetch(API_BASE + path + (query ? "?" + query : ""), { ...o, headers });
+    }
     if (path === "/api/orderflow/stream")
       return Promise.resolve(new Response('data: {"error":"Mode live tidak tersedia pada versi website. Gunakan tombol Segarkan.","final":true}\n\n', { headers: { "Content-Type": "text/event-stream" } }));
     return new Promise((resolve, reject) => {

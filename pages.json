@@ -368,6 +368,54 @@
   "kb": 91
  },
  {
+  "judul": "AI Business Lab: Strategi AI dan AI in Business",
+  "jenis": "Modul belajar",
+  "kategori": "Data & AI",
+  "deskripsi": "Strategi AI dan penerapan AI in Business.",
+  "href": "halaman-ai-business-strategy.html",
+  "kb": 26
+ },
+ {
+  "judul": "AI for Business",
+  "jenis": "Landing page",
+  "kategori": "Data & AI",
+  "deskripsi": "Ubah AI jadi keuntungan bisnis nyata.",
+  "href": "halaman-ai-for-business.html",
+  "kb": 16
+ },
+ {
+  "judul": "Data Analysis and Interpretation",
+  "jenis": "Modul belajar",
+  "kategori": "Data & AI",
+  "deskripsi": "Dari data mentah ke keputusan yang bisa dipercaya.",
+  "href": "halaman-data-analysis-landing.html",
+  "kb": 19
+ },
+ {
+  "judul": "Data Management",
+  "jenis": "Modul belajar",
+  "kategori": "Data & AI",
+  "deskripsi": "Belajar interaktif pengelolaan data.",
+  "href": "halaman-data-management-landing.html",
+  "kb": 27
+ },
+ {
+  "judul": "Digital Business",
+  "jenis": "Modul belajar",
+  "kategori": "Data & AI",
+  "deskripsi": "Belajar interaktif bisnis digital.",
+  "href": "halaman-digital-business-landing.html",
+  "kb": 32
+ },
+ {
+  "judul": "Digital Transformation Operations",
+  "jenis": "Landing page",
+  "kategori": "Data & AI",
+  "deskripsi": "Transformasi digital operasional, bukan sekadar teknologi.",
+  "href": "halaman-digital-transformation.html",
+  "kb": 23
+ },
+ {
   "judul": "EQUIP: Software Bisnis Terintegrasi",
   "jenis": "Landing page",
   "kategori": "Alat & dashboard",
@@ -462,5 +510,285 @@
   "deskripsi": "Fungsi bagian mesin, mode kerusakan, desain, dan perencana perawatan berbasis hour meter.",
   "href": "halaman-crusher-belt-conveyor.html",
   "kb": 20
+ },
+ {
+  "judul": "Delay Analysis in Construction Contracts",
+  "jenis": "Modul belajar",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Teori dan ringkasan interaktif analisis keterlambatan pada kontrak konstruksi.",
+  "href": "halaman-delay-analysis-konstruksi.html",
+  "kb": 24
+ },
+ {
+  "judul": "PMBOK® Guide 8th Edition: Peta Teori & Rumus",
+  "jenis": "Landing page",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Peta teori dan rumus interaktif PMBOK Guide edisi ke-8.",
+  "href": "halaman-pmbok8-teori-rumus.html",
+  "kb": 21
+ },
+ {
+  "judul": "Financial Markets: Teori & Kalkulator",
+  "jenis": "Modul belajar",
+  "kategori": "Keuangan & investasi",
+  "deskripsi": "Teori pasar keuangan dengan kalkulator interaktif.",
+  "href": "halaman-financial-markets.html",
+  "kb": 21
+ },
+ {
+  "judul": "Introduction to Financial Derivatives",
+  "jenis": "Modul belajar",
+  "kategori": "Keuangan & investasi",
+  "deskripsi": "Teori derivatif keuangan dan lab interaktif.",
+  "href": "halaman-financial-derivatives.html",
+  "kb": 21
+ },
+ {
+  "judul": "Introduction to Central Banking",
+  "jenis": "Modul belajar",
+  "kategori": "Keuangan & investasi",
+  "deskripsi": "Teori, rumus, dan lab interaktif tentang bank sentral.",
+  "href": "halaman-central-banking.html",
+  "kb": 22
+ },
+ {
+  "judul": "Money and Debt: The Public Role of Banks",
+  "jenis": "Modul belajar",
+  "kategori": "Keuangan & investasi",
+  "deskripsi": "Teori, rumus, dan lab interaktif tentang peran publik perbankan.",
+  "href": "halaman-money-and-debt.html",
+  "kb": 26
+ },
+ {
+  "judul": "Financial Management for Small Businesses: Neon Lab",
+  "jenis": "Modul belajar",
+  "kategori": "Keuangan & investasi",
+  "deskripsi": "Versi bertema neon dari panduan manajemen keuangan usaha kecil.",
+  "href": "halaman-financial-management-small-business-neon-lab.html",
+  "kb": 25
+ },
+ {
+  "judul": "Laboratorium Ilmu Ekonomi",
+  "jenis": "Modul belajar",
+  "kategori": "Keuangan & investasi",
+  "deskripsi": "Teori, rumus, dan simulasi interaktif: permintaan-penawaran, inflasi, PDB, kebijakan fiskal-moneter, dan perdagangan internasional.",
+  "href": "halaman-laboratorium-ilmu-ekonomi.html",
+  "kb": 21
+ },
+ {
+  "judul": "Launching Gantry & Form Traveller",
+  "jenis": "Kalkulator",
+  "kategori": "Alat & dashboard",
+  "deskripsi": "Metode kerja dan perhitungan launching gantry serta form traveller pada pembangunan jembatan bentang panjang.",
+  "href": "halaman-launching-gantry-form-traveller.html",
+  "kb": 17
+ },
+ {
+  "judul": "Laboratorium Interaktif Pengujian Material Sipil",
+  "jenis": "Kalkulator",
+  "kategori": "Alat & dashboard",
+  "deskripsi": "Kalkulator dan studi kasus pengujian beton, tanah, baja, lereng, dan pondasi tiang dengan acuan SNI, ASTM, dan ISO.",
+  "href": "halaman-pengujian-material-sipil.html",
+  "kb": 33
+ },
+ {
+  "judul": "Bridge Intelligence: Structural Analysis Platform",
+  "jenis": "Aplikasi",
+  "kategori": "Alat & dashboard",
+  "deskripsi": "Platform analisis struktur jembatan tingkat lanjut.",
+  "href": "halaman-bridge-intelligence.html",
+  "kb": 32
+ },
+ {
+  "judul": "Pusat Pertumbuhan Bisnis & Intelijen Dealer Alat Berat",
+  "jenis": "Landing page",
+  "kategori": "Alat & dashboard",
+  "deskripsi": "Pusat pertumbuhan bisnis dan intelijen untuk dealer alat berat.",
+  "href": "halaman-landing-dealer-alat-berat.html",
+  "kb": 24
+ },
+ {
+  "judul": "Heavy Equipment Business Growth & Intelligence Center",
+  "jenis": "Landing page",
+  "kategori": "Alat & dashboard",
+  "deskripsi": "Versi bahasa Inggris pusat pertumbuhan dan intelijen bisnis dealer alat berat.",
+  "href": "halaman-heavy-equipment-dealer.html",
+  "kb": 22
+ },
+ {
+  "judul": "Platform KTT",
+  "jenis": "Dashboard",
+  "kategori": "Alat & dashboard",
+  "deskripsi": "Dasbor KTT: kepatuhan, keselamatan, teknis, dan koordinasi wilayah IUP dalam satu layar. Data tersimpan di browser, impor dan ekspor via Excel.",
+  "href": "halaman-platform-ktt.html",
+  "kb": 39
+ },
+ {
+  "judul": "ERP Project Control: Seri Planner",
+  "jenis": "Aplikasi",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Forecast, peluang selesai, rencana pemulihan, dan action plan dari data proyek mingguan. Data tersimpan di browser.",
+  "href": "halaman-erp-project-control-planner.html",
+  "kb": 21
+ },
+ {
+  "judul": "Strategy Toolkit: 13 Kerangka Strategi Korporat",
+  "jenis": "Toolkit",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "13 kerangka strategi korporat untuk keputusan bisnis yang tajam.",
+  "href": "halaman-strategy-toolkit.html",
+  "kb": 26
+ },
+ {
+  "judul": "Business Plan Management",
+  "jenis": "Modul belajar",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Panduan interaktif menyusun, menghitung, dan menguji rencana bisnis.",
+  "href": "halaman-business-plan-landing.html",
+  "kb": 16
+ },
+ {
+  "judul": "Decision Making",
+  "jenis": "Modul belajar",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Belajar interaktif pengambilan keputusan bisnis.",
+  "href": "halaman-decision-making-landing.html",
+  "kb": 31
+ },
+ {
+  "judul": "Management Skills",
+  "jenis": "Landing page",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Keterampilan manajemen: memimpin orang, bukan hanya tugas.",
+  "href": "halaman-management-skills.html",
+  "kb": 20
+ },
+ {
+  "judul": "Commercial Distribution",
+  "jenis": "Modul belajar",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Panduan interaktif alur distribusi komersial dari pabrik ke konsumen.",
+  "href": "halaman-commercial-distribution-landing.html",
+  "kb": 16
+ },
+ {
+  "judul": "E-Commerce & Digital Marketing",
+  "jenis": "Landing page",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "E-commerce dan pemasaran digital: dari pengunjung jadi pembeli.",
+  "href": "halaman-e-commerce.html",
+  "kb": 23
+ },
+ {
+  "judul": "Operations Management",
+  "jenis": "Modul belajar",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Temukan bottleneck, lalu alirkan. Pembelajaran interaktif manajemen operasi.",
+  "href": "halaman-operations-management-interaktif.html",
+  "kb": 19
+ },
+ {
+  "judul": "Process Quality",
+  "jenis": "Modul belajar",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Kendalikan variasi proses agar mutu ikut stabil.",
+  "href": "halaman-process-quality-interaktif.html",
+  "kb": 22
+ },
+ {
+  "judul": "Project Management",
+  "jenis": "Modul belajar",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Manajemen proyek berbasis jalur kritis, interaktif.",
+  "href": "halaman-project-management-interaktif.html",
+  "kb": 19
+ },
+ {
+  "judul": "Supply Chain & Logistik for Business",
+  "jenis": "Landing page",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Kendalikan setiap mata rantai dari pemasok sampai pelanggan.",
+  "href": "halaman-supply-chain.html",
+  "kb": 16
+ },
+ {
+  "judul": "Agile Methodologies",
+  "jenis": "Landing page",
+  "kategori": "Project control & manajemen",
+  "deskripsi": "Kirim nilai lebih cepat dan belajar di setiap sprint.",
+  "href": "halaman-agile-methodologies.html",
+  "kb": 16
+ },
+ {
+  "judul": "Equity Research Analyst Roadmap 2026",
+  "jenis": "Peta belajar",
+  "kategori": "Keuangan & investasi",
+  "deskripsi": "Roadmap 5 langkah analis riset ekuitas: tracker belajar, kalkulator DCF, scorecard tesis, dan jalur karier.",
+  "href": "halaman-equity-research-roadmap.html",
+  "kb": 13
+ },
+ {
+  "judul": "Private Equity & Venture Capital Lab",
+  "jenis": "Landing page",
+  "kategori": "Keuangan & investasi",
+  "deskripsi": "Teori PE vs VC, kalkulator IRR/MOIC, dilusi, LBO, waterfall fund, kuis, dan studi kasus.",
+  "href": "halaman-private-equity-venture-capital.html",
+  "kb": 15
+ },
+ {
+  "judul": "Stochastic Models: Heston, Jump Diffusion & RL",
+  "jenis": "Modul belajar",
+  "kategori": "Trading & kuantitatif",
+  "deskripsi": "11 modul MScFE 622: Heston, Merton, Fourier pricing, kalibrasi, HMM, reinforcement learning, plus simulator lintasan harga.",
+  "href": "halaman-stochastic-models.html",
+  "kb": 12
+ },
+ {
+  "judul": "Mining Budget Planning & Cost Control",
+  "jenis": "Landing page",
+  "kategori": "Tambang & biaya",
+  "deskripsi": "Teori, kalkulator varian interaktif, contoh soal, dan studi kasus untuk 10 komoditas tambang.",
+  "href": "halaman-mining-budget-planning-cost-control.html",
+  "kb": 19
+ },
+ {
+  "judul": "Mining Project Cost Evaluation & Optimization",
+  "jenis": "Landing page",
+  "kategori": "Tambang & biaya",
+  "deskripsi": "Teori, kalkulator interaktif, contoh soal, dan studi kasus evaluasi biaya proyek tambang.",
+  "href": "halaman-mining-project-cost-evaluation.html",
+  "kb": 17
+ },
+ {
+  "judul": "Open Pit Slope Stability & Geotechnical Monitoring",
+  "jenis": "Landing page",
+  "kategori": "Tambang & biaya",
+  "deskripsi": "Kestabilan lereng, monitoring, dan early warning: kalkulator FoS, contoh soal, studi kasus.",
+  "href": "halaman-slope-stability-monitoring.html",
+  "kb": 20
+ },
+ {
+  "judul": "Mining Budgeting, Cost Control & Power BI",
+  "jenis": "Landing page",
+  "kategori": "Tambang & biaya",
+  "deskripsi": "Struktur biaya OB removal-getting-hauling, Budget vs Actual, analisis varians, PDCA, dan dashboard ala Power BI.",
+  "href": "halaman-mining-budgeting-power-bi.html",
+  "kb": 74
+ },
+ {
+  "judul": "Mining Data Analytics: BI & Excel Reporting",
+  "jenis": "Landing page",
+  "kategori": "Tambang & biaya",
+  "deskripsi": "Dari value chain tambang sampai dashboard manajemen: rumus, studi kasus, kalkulator, dan workbook Excel.",
+  "href": "halaman-mining-data-analytics-bi.html",
+  "kb": 49
+ },
+ {
+  "judul": "Mining Project Finance: Investment Evaluation & SHAP",
+  "jenis": "Landing page",
+  "kategori": "Tambang & biaya",
+  "deskripsi": "CAPEX-OPEX, DCF, NPV/IRR, sensitivitas, project financing, hingga SHAP dan simulasi counterfactual.",
+  "href": "halaman-mining-project-finance-shap.html",
+  "kb": 68
  }
 ]

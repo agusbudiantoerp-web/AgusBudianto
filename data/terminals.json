@@ -1,5 +1,47 @@
 [
-  {"nama":"Quant Terminal","deskripsi":"Terminal riset kuantitatif: backtest, walk-forward, portofolio, Monte Carlo, dan stress test saham IDX. Python berjalan penuh di browser Anda (tanpa server). Data harian dari file CSV (bukan kuotasi pasar real-time).","url":"https://agusbudiantoerp-web.github.io/AgusBudianto/projects/quant-terminal/index.html"},
-  {"nama":"IDX Terminal","deskripsi":"Pemantau emiten bursa Indonesia: harga, sektor dan grup konglomerasi, berita, serta kepemilikan dan broker summary. Data berupa snapshot yang diperbarui berkala.","url":"https://agusbudiantoerp-web.github.io/AgusBudianto/Projects/idx-terminal/index.html"},
-  {"nama":"PE/VC Investment Engine","deskripsi":"DCF, LBO, cap table VC, Monte Carlo, dan memo investasi dari workbook Excel. Workbook contoh berisi data ilustratif; hasil adalah alat bantu keputusan, bukan rekomendasi investasi.","url":"https://pevc-agusbudianto.streamlit.app/"}
+  {
+    "nama": "Integrated Investment Intelligence Terminal",
+    "deskripsi": "Multi-engine investment workspace yang menghubungkan IDX Terminal, PE/VC Investment Engine, TSFA Dual Market, dan AI Equity Research V2 dalam satu portal. Aplikasi utama berjalan melalui Streamlit; autentikasi dan akses modul mengikuti konfigurasi masing-masing engine.",
+    "url": "https://integrated-investment-intelligence.streamlit.app/"
+  },
+  {
+    "nama": "IDX Terminal",
+    "deskripsi": "Pemantau emiten bursa Indonesia: harga, sektor dan grup konglomerasi, berita, serta kepemilikan dan broker summary. Data berupa snapshot yang diperbarui berkala.",
+    "url": "https://agusbudiantoerp-web.github.io/AgusBudianto/Projects/idx-terminal/index.html"
+  },
+  {
+    "nama": "AI Equity Research V2",
+    "deskripsi": "Riset saham IDX dan US dengan data fundamental, valuasi DCF, sensitivitas WACC dan growth, analisis skenario, serta ekspor laporan Excel/PDF. Alat bantu riset, bukan rekomendasi investasi.",
+    "url": "https://ai-equity-research-terbaru.streamlit.app/"
+  },
+  {
+    "nama": "Quant Terminal",
+    "deskripsi": "Platform riset kuantitatif saham IDX dan USA: Yahoo Finance historical data, full-universe screener, strategy backtesting, walk-forward, portfolio analytics, Monte Carlo, stress testing, cross-sectional parameter optimisation, dan pairwise return correlation. Aplikasi interaktif berjalan di Streamlit Community Cloud; histori data perlu disinkronkan dan ketersediaan ticker mengikuti cakupan Yahoo Finance.",
+    "url": "https://quant-terminal-intel.streamlit.app/"
+  },
+  {
+    "nama": "TSFA Dual Market V3",
+    "deskripsi": "Time Series Financial Analysis untuk analisis pasar saham Indonesia dan US. Buka terminal TSFA langsung dari AI Application Lab.",
+    "url": "https://tsfa-dual-market-v3.streamlit.app/"
+  },
+  {
+    "nama": "TSFA Master V1.1–V1.5",
+    "deskripsi": "Unified Time Series Financial Analysis untuk pasar saham Indonesia dan US. Memuat pilihan TSFA V1.1, V1.2, V1.3, V1.4, dan V1.5 dalam satu aplikasi.",
+    "url": "https://tsfa-master-v15.streamlit.app/"
+  },
+  {
+    "nama": "PE/VC Investment Engine",
+    "deskripsi": "DCF, LBO, cap table VC, Monte Carlo, dan memo investasi dari workbook Excel. Workbook contoh berisi data ilustratif; hasil adalah alat bantu keputusan, bukan rekomendasi investasi.",
+    "url": "https://pevc-agusbudianto.streamlit.app/"
+  },
+  {
+    "nama": "AI Journal Finder V1.0",
+    "deskripsi": "Multidisciplinary scholarly paper discovery and journal search using OpenAlex metadata, with CSV and Excel export. Verify journal scope, indexing, policies, and publication fees independently.",
+    "url": "https://ai-journal-finder.streamlit.app/"
+  },
+  {
+    "nama": "AI Contract Intelligence v3.2",
+    "deskripsi": "Three-layer evidence-based contract review untuk EPC, konstruksi dan pertambangan. Memuat document intelligence, clause mapping, mapping confidence, deviation indicators, ekstraksi kewajiban/hak dan kontrol komersial seperti payment period, notice period, LD rate/cap, liability cap serta defects period. Hasil perlu diverifikasi reviewer dan bukan legal advice atau sertifikasi FIDIC.",
+    "url": "https://planning-engine-v2-ulilabsyor89.streamlit.app/AI_Contract_Intelligence"
+  }
 ]
