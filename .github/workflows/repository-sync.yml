@@ -30,7 +30,7 @@ jobs:
 
       - name: Overlay source files while preserving target-only files
         run: |
-          rsync -a --delete-excluded --exclude='.git' source-repository/ ./
+          rsync -a --exclude='.git' source-repository/ ./
           rm -rf source-repository
 
       - name: Commit and push synchronized files
