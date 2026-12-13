@@ -118,23 +118,36 @@ def fetch_jooble(q, loc, key):
 
 @st.cache_data(ttl=900, show_spinner=False)
 def fetch_freelancer(q, token):
+    """Fetch up to 100 active Freelancer projects for one keyword query."""
     headers = dict(HEADERS)
     if token:
         headers["freelancer-oauth-v1"] = token
+    params = {"limit": 100, "compact": "true", "job_details": "true"}
+    if q and q.strip():
+        params["query"] = q.strip()
     response = requests.get(
         "https://www.freelancer.com/api/projects/0.1/projects/active/",
-        params={"query": q, "limit": 30, "compact": "true", "job_details": "true"},
-        headers=headers, timeout=TIMEOUT,
+        params=params, headers=headers, timeout=TIMEOUT,
     )
     response.raise_for_status()
+    payload = response.json() or {}
+    result = payload.get("result", {}) or {}
+    projects = result.get("projects", []) or []
     output = []
-    for project in response.json().get("result", {}).get("projects", []):
+    for project in projects:
         budget = project.get("budget", {}) or {}
         currency = (project.get("currency") or {}).get("sign", "$")
-        salary = f"{currency}{budget.get('minimum', '?')}-{currency}{budget.get('maximum', '?')}"
+        minimum, maximum = budget.get("minimum"), budget.get("maximum")
+        salary = f"{currency}{minimum if minimum is not None else '?'}-{currency}{maximum if maximum is not None else '?'}"
+        seo_url = project.get("seo_url")
+        project_id = project.get("id")
+        link = (f"https://www.freelancer.com/projects/{seo_url}" if seo_url
+                else f"https://www.freelancer.com/projects/{project_id}" if project_id else "https://www.freelancer.com/search/projects/")
+        skills = project.get("jobs", []) or []
+        tags = ", ".join(x.get("name", "") for x in skills[:8] if x.get("name"))
         output.append(make_row("Freelancer", project.get("title"), "Client", "Remote",
-            f"https://www.freelancer.com/projects/{project.get('seo_url', '')}", "", salary,
-            ", ".join(x.get("name", "") for x in project.get("jobs", [])[:6])))
+            link, (project.get("submitdate") or project.get("time_submitted") or "")[:10],
+            salary, tags))
     return output
 
 
@@ -266,6 +279,29 @@ with tab_search:
         }
         with st.spinner("Mengambil lowongan dari sumber yang dipilih..."):
             for source in sources:
+                if source == "Freelancer":
+                    # Search several role-specific phrases instead of one narrow query.
+                    freelancer_queries = list(dict.fromkeys(
+                        [query] + profile.get("queries", [])
+                    ))[:7]
+                    freelancer_count = 0
+                    for search_query in freelancer_queries:
+                        try:
+                            batch = fetch_freelancer(search_query, fl_token)
+                            collected.extend(batch)
+                            freelancer_count += len(batch)
+                        except Exception as exc:
+                            errors.append(f"Freelancer · {search_query}: {type(exc).__name__} — {exc}")
+                    # If targeted phrases return nothing, show the newest public projects.
+                    if freelancer_count == 0:
+                        try:
+                            latest_batch = fetch_freelancer("", fl_token)
+                            collected.extend(latest_batch)
+                            if latest_batch:
+                                st.info("Freelancer: kata kunci spesifik tidak menemukan proyek; ditampilkan proyek terbaru sebagai alternatif.")
+                        except Exception as exc:
+                            errors.append(f"Freelancer · proyek terbaru: {type(exc).__name__} — {exc}")
+                    continue
                 try:
                     collected.extend(fetchers[source]())
                 except Exception as exc:
