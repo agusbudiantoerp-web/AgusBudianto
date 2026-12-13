@@ -144,10 +144,13 @@ def fetch_freelancer(q, token):
         link = (f"https://www.freelancer.com/projects/{seo_url}" if seo_url
                 else f"https://www.freelancer.com/projects/{project_id}" if project_id else "https://www.freelancer.com/search/projects/")
         skills = project.get("jobs", []) or []
-        tags = ", ".join(x.get("name", "") for x in skills[:8] if x.get("name"))
+        if isinstance(skills, dict):
+            skills = list(skills.values())
+        tags = ", ".join(x.get("name", "") for x in skills[:8] if isinstance(x, dict) and x.get("name"))
+        posted = project.get("submitdate") or project.get("time_submitted") or ""
+        posted_text = str(posted)[:10] if posted else ""
         output.append(make_row("Freelancer", project.get("title"), "Client", "Remote",
-            link, (project.get("submitdate") or project.get("time_submitted") or "")[:10],
-            salary, tags))
+            link, posted_text, salary, tags))
     return output
 
 
