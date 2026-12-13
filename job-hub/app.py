@@ -237,7 +237,7 @@ with st.sidebar:
     location = st.text_input("Lokasi", value="Indonesia")
     sources = st.multiselect(
         "Sumber API", ["Remotive", "RemoteOK", "Arbeitnow", "Jooble", "Freelancer"],
-        default=["Jooble", "Remotive", "RemoteOK"],
+        default=["Jooble", "Remotive", "RemoteOK", "Freelancer"],
         help="Jooble paling relevan untuk pencarian lokal jika API key sudah diisi.",
     )
     jooble_key = st.text_input("Jooble API key", value=secret("JOOBLE_API_KEY"), type="password")
@@ -405,8 +405,8 @@ with tab_cv_jobs:
         finder_location = st.text_input("Lokasi pekerjaan yang diinginkan", value=location, key="finder_location")
         finder_sources = st.multiselect(
             "Sumber lowongan yang dicari",
-            ["Jooble", "Remotive", "RemoteOK", "Arbeitnow"],
-            default=["Jooble", "Remotive", "RemoteOK"],
+            ["Jooble", "Remotive", "RemoteOK", "Arbeitnow", "Freelancer"],
+            default=["Jooble", "Remotive", "RemoteOK", "Freelancer"],
             key="finder_sources",
         )
         st.markdown("**Bobot preferensi karier Anda**")
@@ -590,6 +590,7 @@ with tab_cv_jobs:
                 "Remotive": lambda q: fetch_remotive(q),
                 "RemoteOK": lambda q: fetch_remoteok(q),
                 "Arbeitnow": lambda q: fetch_arbeitnow(q),
+                "Freelancer": lambda q: fetch_freelancer(q, fl_token),
             }
             collected, errors = [], []
             with st.spinner(f"Mencari lowongan dari {len(finder_sources)} sumber dan {len(queries)} variasi jabatan..."):
