@@ -1155,7 +1155,7 @@ with tab_interview:
                     batch_context_id = str(abs(hash((batch_label, batch_jd))))
                     batch_result = call_ai(
                         "Anda adalah recruitment analyst dan interview coach senior. Analisis HANYA lowongan yang diberikan. Buat perkiraan seleksi spesifik: (1) tahapan seleksi berurutan, (2) estimasi jumlah putaran dan tipe pewawancara, (3) rentang waktu screening hingga keputusan akhir, (4) fokus dan contoh pertanyaan tiap putaran, (5) kompetensi, bukti pengalaman, dan dokumen yang harus disiapkan, (6) faktor yang mempercepat/memperlambat, (7) rencana persiapan 7 hari. Identifikasi posisi dan perusahaan dari deskripsi jika tersedia. Jika informasi tidak ada, nyatakan asumsi dan tingkat keyakinan. Jangan mengklaim mengetahui jadwal atau kebijakan internal perusahaan. Pisahkan fakta lowongan dari estimasi umum.",
-                        f"Bahasa: {prep_lang}. Nama file: {batch_label}. DESKRIPSI LOWONGAN:\\n{batch_jd[:12000]}\\nKonteks kandidat: sekitar 7 tahun pengalaman mining termasuk kepala produksi dan sekitar 7 tahun konstruksi/sipil. Jangan mengarang pencapaian kandidat.",
+                        f"Bahasa: {prep_lang}. Nama file: {batch_label}. DESKRIPSI LOWONGAN:\n{batch_jd[:12000]}\nKonteks kandidat: sekitar 7 tahun pengalaman mining termasuk kepala produksi dan sekitar 7 tahun konstruksi/sipil. Jangan mengarang pencapaian kandidat.",
                         secret("GROQ_API_KEY")
                     )
                     st.session_state.interview_forecasts[batch_context_id] = {
