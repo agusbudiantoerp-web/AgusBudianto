@@ -369,7 +369,131 @@ PSYCHOMETRIC_BANK = {
     ],
 }
 
-tab_search, tab_cv, tab_cv_jobs, tab_match, tab_letter, tab_interview, tab_psych, tab_tracker, tab_dashboard, tab_strategy = st.tabs(["🔎 Pencarian", "📄 AI CV Analyzer", "🧠 CV Job Finder", "🎯 AI Job Matching", "✉️ Cover Letter", "🎤 Interview Prep", "🧩 Psikotes", "📌 Tracker", "📊 Pipeline Dashboard", "🧭 Strategi"])
+
+def _mcq(q, o, a, e):
+    return {"q": q, "o": o, "a": a, "e": e}
+
+
+def expand_psychometric_bank():
+    extra = {}
+    extra["Numerical Reasoning"] = []
+    for i in range(22):
+        base=400+i*35; pct=10+(i%5)*5; gain=base*pct//100; total=base+gain
+        extra["Numerical Reasoning"].append(_mcq(
+            "Volume awal {:,} unit meningkat {}%. Berapa volume akhirnya?".format(base,pct),
+            ["{:,}".format(total-20),"{:,}".format(total),"{:,}".format(total+20),"{:,}".format(total+40)],1,
+            "{} × {}% = {}; hasil akhir {:,} unit.".format(base,pct,gain,total)))
+    vocab=[
+      ("akurat",["Tepat","Lambat","Rumit","Boros"],0,"Akurat berarti tepat."),
+      ("konsisten",["Berubah-ubah","Ajeg","Tertunda","Terbatas"],1,"Konsisten berarti tetap atau ajeg."),
+      ("mitigasi",["Meningkatkan risiko","Mengurangi dampak risiko","Menunda proyek","Menambah biaya"],1,"Mitigasi mengurangi kemungkinan atau dampak risiko."),
+      ("transparan",["Tertutup","Terbuka dan jelas","Tidak pasti","Sementara"],1,"Transparan berarti terbuka dan jelas."),
+      ("prioritas",["Hal yang didahulukan","Hal yang diabaikan","Pekerjaan tambahan","Hasil akhir"],0,"Prioritas adalah hal yang didahulukan."),
+      ("signifikan",["Tidak penting","Bermakna atau cukup besar","Sangat singkat","Tidak relevan"],1,"Signifikan berarti cukup berarti."),
+      ("objektif",["Berdasarkan fakta","Berdasarkan emosi","Berpihak","Tidak lengkap"],0,"Objektif berarti berdasarkan fakta."),
+      ("adaptif",["Kaku","Mudah menyesuaikan diri","Selalu menolak","Tidak terencana"],1,"Adaptif berarti mampu menyesuaikan diri."),
+      ("efektif",["Mencapai tujuan","Menghabiskan sumber daya","Memperlambat proses","Mengulang kesalahan"],0,"Efektif berarti berhasil mencapai tujuan."),
+      ("validasi",["Menghapus data","Memeriksa keabsahan","Mengganti target","Membuat asumsi"],1,"Validasi memeriksa keabsahan."),
+      ("delegasi",["Pelimpahan tugas dan wewenang","Penghapusan jabatan","Penundaan keputusan","Penambahan rapat"],0,"Delegasi adalah pelimpahan tugas dan wewenang.")]
+    extra["Verbal Reasoning"]=[_mcq('Makna paling dekat dari kata "'+v[0]+'" adalah…',v[1],v[2],v[3]) for v in [vocab[i%len(vocab)] for i in range(22)]]
+    extra["Logical & Abstract Reasoning"]=[]
+    for i in range(22):
+        start=2+i; step=3+(i%6); ans=start+4*step
+        extra["Logical & Abstract Reasoning"].append(_mcq(
+          "Deret: {}, {}, {}, {}, … Angka berikutnya?".format(start,start+step,start+2*step,start+3*step),
+          [str(ans-step),str(ans),str(ans+step),str(ans+2*step)],1,
+          "Pola bertambah tetap sebesar {}; hasilnya {}.".format(step,ans)))
+    extra["Data Interpretation"]=[]
+    for i in range(22):
+        target=500+i*50; pct=60+(i%5)*5; actual=target*pct//100
+        extra["Data Interpretation"].append(_mcq(
+          "Target {} unit dan realisasi {} unit. Berapa persentase pencapaian?".format(target,actual),
+          [str(pct-10)+"%",str(pct)+"%",str(pct+5)+"%",str(pct+10)+"%"],1,
+          "{} ÷ {} × 100% = {}%.".format(actual,target,pct)))
+    extra["Attention to Detail"]=[]
+    for i in range(22):
+        code="Q{}-M{}-XZ".format(120+i,31+i)
+        extra["Attention to Detail"].append(_mcq("Pilih kode yang identik dengan "+code+".",
+          ["Q{}-M{}-XZ".format(120+i,32+i),code,"Q{}-M{}-ZX".format(120+i,31+i),"O{}-M{}-XZ".format(120+i,31+i)],1,
+          "Kode yang identik adalah {}; periksa setiap karakter.".format(code)))
+    sjt=[
+      ("Tim melewati prosedur keselamatan untuk mengejar target.",["Membiarkan","Hentikan tindakan tidak aman dan laporkan sesuai prosedur","Menegur dengan emosi","Mengubah catatan"],1,"Kendalikan risiko dan eskalasi secara profesional."),
+      ("Klien mengubah ruang lingkup proyek.",["Setujui tanpa analisis","Evaluasi dampak biaya/waktu dan dokumentasikan persetujuan","Tolak semua perubahan","Lembur tanpa batas"],1,"Perubahan memerlukan analisis dan change control."),
+      ("Dua anggota tim berselisih.",["Membiarkan","Dengar kedua pihak dan sepakati tindakan berbasis fakta","Memihak senior","Hentikan proyek"],1,"Mediasi berbasis fakta menjaga produktivitas."),
+      ("Anda menemukan kesalahan pada laporan terkirim.",["Sembunyikan","Verifikasi, koreksi transparan, dan beri tahu penerima","Hapus sumber","Tunggu ditanya"],1,"Koreksi cepat menjaga integritas."),
+      ("Pemasok menawarkan hadiah pribadi saat tender.",["Terima","Tolak/laporkan sesuai kebijakan konflik kepentingan","Minta lebih banyak","Ubah skor"],1,"Jaga independensi evaluasi dan patuhi etika.")]
+    extra["Situational Judgement"]=[_mcq("Situasi {}: {} Apa respons terbaik?".format(i+1,sjt[i%5][0]),sjt[i%5][1],sjt[i%5][2],sjt[i%5][3]) for i in range(22)]
+    spatial=[
+      ("Dua roda gigi bersentuhan. Jika roda pertama searah jarum jam, roda kedua bergerak…",["Searah jarum jam","Berlawanan arah jarum jam","Vertikal","Diam"],1,"Roda gigi eksternal bersinggungan berputar berlawanan arah."),
+      ("Menghadap utara lalu berputar 90° searah jarum jam. Arah akhir…",["Barat","Timur","Selatan","Utara"],1,"Utara berputar 90° searah jarum jam menjadi timur."),
+      ("Benda diputar 180°. Sisi atas akan…",["Tetap di atas","Menghadap bawah","Menghadap kanan","Menghadap kiri"],1,"Rotasi 180° membalik orientasi atas dan bawah."),
+      ("Pada tuas kelas satu, titik tumpu berada…",["Di antara beban dan kuasa","Di ujung beban","Di ujung kuasa","Di luar tuas"],0,"Titik tumpu berada di antara beban dan kuasa."),
+      ("Keuntungan mekanis katrol bergerak tunggal ideal adalah…",["1","2","3","4"],1,"Dua segmen tali menopang beban; keuntungan mekanis ideal 2.")]
+    extra["Spatial & Mechanical Reasoning"]=[_mcq("Soal {}. ".format(i+1)+spatial[i%5][0],spatial[i%5][1],spatial[i%5][2],spatial[i%5][3]) for i in range(22)]
+    work=[
+      ("Ada insiden keselamatan, presentasi besok, dan rapat rutin.",["Ikuti rapat","Pastikan korban tertangani dan insiden dilaporkan","Buat presentasi","Tunda semua"],1,"Keselamatan dan respons insiden didahulukan."),
+      ("Tiga tugas penting memiliki tenggat berdekatan.",["Kerjakan yang mudah","Nilai urgensi, dampak, dependensi, lalu komunikasikan urutan","Pilih acak","Kerjakan sekaligus"],1,"Prioritas mempertimbangkan urgensi, dampak, dan dependensi."),
+      ("Data dua departemen tidak cocok.",["Pilih angka tertinggi","Samakan definisi, periode, sumber lalu rekonsiliasi","Ambil rata-rata","Hapus data"],1,"Rekonsiliasi memerlukan definisi dan sumber konsisten."),
+      ("Tugas di luar kewenangan berisiko tinggi diberikan.",["Langsung lakukan","Klarifikasi risiko dan minta otorisasi","Alihkan diam-diam","Abaikan"],1,"Pekerjaan berisiko memerlukan kewenangan dan otorisasi jelas."),
+      ("Anggaran menunjukkan pembengkakan biaya.",["Sembunyikan varians","Periksa realisasi, komitmen, penyebab, dan proyeksi akhir","Hentikan pencatatan","Salahkan tim"],1,"Analisis varians dan forecast menjadi dasar tindakan.")]
+    extra["Work Sample & Prioritization"]=[_mcq("Simulasi kerja {}: {} Tindakan terbaik?".format(i+1,work[i%5][0]),work[i%5][1],work[i%5][2],work[i%5][3]) for i in range(22)]
+    tpa=[]
+    for i in range(25):
+        if i%5==0:
+            x=4+i; days=6+(i%4)*2
+            tpa.append(_mcq("Jika {} pekerja menyelesaikan tugas dalam {} hari, berapa hari diperlukan {} pekerja dengan produktivitas sama?".format(x,days,x*2),
+              [str(days*2),str(days),str(days//2),str(days*3)],2,"Jumlah pekerja dua kali lipat, waktu menjadi setengah: {} hari.".format(days//2)))
+        elif i%5==1:
+            a=2+i; d=2+(i%7); ans=a+4*d
+            tpa.append(_mcq("Lanjutkan deret: {}, {}, {}, {}, …".format(a,a+d,a+2*d,a+3*d),
+              [str(ans-d),str(ans),str(ans+d),str(ans+2*d)],1,"Pola bertambah {}; hasilnya {}.".format(d,ans)))
+        elif i%5==2:
+            tpa.append(_mcq("Dokter : Rumah sakit = Guru : …",["Sekolah","Bandara","Pasar","Pelabuhan"],0,"Dokter bekerja di rumah sakit; guru bekerja di sekolah."))
+        elif i%5==3:
+            tpa.append(_mcq("Semua analis membaca data. Sebagian pembaca data bekerja di lapangan. Kesimpulan pasti…",
+              ["Semua analis di lapangan","Sebagian analis pasti di lapangan","Semua analis membaca data","Tidak ada analis membaca data"],2,"Hanya pernyataan bahwa semua analis membaca data dijamin premis."))
+        else:
+            n=12+i
+            tpa.append(_mcq("Berapakah 25% dari {}?".format(n*4),[str(n-2),str(n),str(n+2),str(n*2)],1,"25% adalah seperempat; {} ÷ 4 = {}.".format(n*4,n)))
+    extra["TPA (Tes Potensi Akademik)"]=tpa
+    mathq=[
+      ("Jika 3x + 5 = 20, nilai x…",["3","5","7","8"],1,"3x = 15 sehingga x = 5."),
+      ("Luas persegi panjang 12 cm × 5 cm…",["17 cm²","34 cm²","60 cm²","120 cm²"],2,"Luas = 12 × 5 = 60 cm²."),
+      ("Pecahan sederhana dari 0,75…",["1/2","2/3","3/4","4/5"],2,"0,75 = 75/100 = 3/4."),
+      ("Rata-rata 6, 8, 10, 12…",["8","9","10","11"],1,"Jumlah 36 dibagi 4 = 9."),
+      ("Jika 2:5 = x:20, nilai x…",["4","6","8","10"],2,"x = 2 × 20 ÷ 5 = 8.")]
+    langq=[
+      ("Kalimat efektif adalah…",["Para siswa-siswa belajar","Rapat membahas rencana kerja tahunan","Demi untuk mencapai target","Ia naik ke atas"],1,"Kalimat efektif hemat kata dan jelas."),
+      ("Antonim optimistis…",["Percaya diri","Pesimistis","Realistis","Antusias"],1,"Pesimistis adalah lawan optimistis."),
+      ("Ide pokok paragraf berisi…",["Gagasan utama","Contoh tambahan","Kutipan penutup","Data sampingan"],0,"Ide pokok merangkum inti paragraf."),
+      ("Kata baku yang tepat…",["Resiko","Aktifitas","Analisis","Ijin"],2,"Bentuk baku adalah analisis."),
+      ("Kata hubung sebab…",["Namun","Karena","Meskipun","Sedangkan"],1,"Karena menyatakan sebab.")]
+    engq=[
+      ("Choose the correct sentence.",["She work every day.","She works every day.","She working every day.","She are work every day."],1,"Simple present untuk she memakai verb + s."),
+      ("The past form of go is…",["Goed","Gone","Went","Going"],2,"Bentuk lampau go adalah went."),
+      ("Synonym of reliable…",["Trustworthy","Careless","Weak","Temporary"],0,"Reliable berarti dapat dipercaya."),
+      ("They have lived here ___ 2020.",["for","since","during","at"],1,"Since digunakan untuk titik awal waktu."),
+      ("Plural of analysis…",["Analysises","Analyses","Analysis","Analys"],1,"Bentuk jamak analysis adalah analyses.")]
+    sci=[
+      ("Satuan SI untuk gaya…",["Joule","Watt","Newton","Pascal"],2,"Gaya diukur dalam newton."),
+      ("Tumbuhan membuat makanan melalui…",["Respirasi","Fotosintesis","Evaporasi","Fermentasi"],1,"Fotosintesis menggunakan energi cahaya."),
+      ("Planet terdekat dari Matahari…",["Venus","Bumi","Merkurius","Mars"],2,"Merkurius paling dekat dengan Matahari."),
+      ("Perubahan cair menjadi gas…",["Kondensasi","Membeku","Menguap","Menyublim"],2,"Penguapan mengubah cair menjadi gas."),
+      ("Organ utama pemompa darah…",["Paru-paru","Jantung","Ginjal","Hati"],1,"Jantung memompa darah ke seluruh tubuh.")]
+    pools=[mathq,langq,engq,sci]
+    extra["Kemampuan Akademik"]=[_mcq("Materi {} — ".format(["Matematika","Bahasa Indonesia","Bahasa Inggris","Sains"][i%4])+pools[i%4][(i//4)%5][0],
+      pools[i%4][(i//4)%5][1],pools[i%4][(i//4)%5][2],pools[i%4][(i//4)%5][3]) for i in range(25)]
+    for category, questions in extra.items():
+        if category not in PSYCHOMETRIC_BANK:
+            PSYCHOMETRIC_BANK[category]=[]
+        PSYCHOMETRIC_BANK[category].extend(questions)
+    for category in list(PSYCHOMETRIC_BANK):
+        PSYCHOMETRIC_BANK[category]=PSYCHOMETRIC_BANK[category][:25]
+
+
+expand_psychometric_bank()
+
+tab_search, tab_freelance, tab_cv, tab_cv_jobs, tab_match, tab_letter, tab_interview, tab_psych, tab_tracker, tab_dashboard, tab_strategy = st.tabs(["🔎 Pencarian", "🌍 Freelancer", "📄 AI CV Analyzer", "🧠 CV Job Finder", "🎯 AI Job Matching", "✉️ Cover Letter", "🎤 Interview Prep", "🧩 Psikotes", "📌 Tracker", "📊 Pipeline Dashboard", "🧭 Strategi"])
 
 with tab_search:
     st.subheader("Pencarian lintas sumber")
@@ -482,6 +606,87 @@ with tab_search:
     else:
         st.info("Pilih jalur karier, sesuaikan kata kunci, lalu klik **Cari lowongan**. Untuk lowongan Indonesia, aktifkan Jooble dengan API key.")
 
+
+
+with tab_freelance:
+    st.subheader("🌍 Freelancer — proyek dalam & luar negeri")
+    st.write("Menu khusus proyek freelance, terpisah dari lowongan karyawan tetap. Periksa ruang lingkup, budget, milestone, reputasi klien, dan metode pembayaran sebelum mengajukan proposal.")
+    with st.form("freelance_search_form"):
+        freelance_keyword=st.text_input("Skill / kata kunci proyek",value="project management")
+        freelance_market=st.selectbox("Target pasar",["Dalam negeri — Indonesia","Luar negeri — internasional","Remote — semua negara"])
+        freelance_location=st.text_input("Lokasi klien / negara",value="Indonesia" if freelance_market.startswith("Dalam") else ("United States" if freelance_market.startswith("Luar") else "Remote"))
+        freelance_category=st.selectbox("Kategori jasa",["Semua kategori","Project Management","Engineering & Construction","Data & Research","Finance & Accounting","Writing & Translation","Design & Creative","IT & Software","Admin & Virtual Assistance"])
+        freelance_submit=st.form_submit_button("🔎 Cari proyek freelance",type="primary",use_container_width=True)
+    portals={
+      "Freelancer":"https://www.freelancer.com/search/projects/?keyword="+quote_plus(freelance_keyword),
+      "Upwork":"https://www.upwork.com/nx/search/jobs/?q="+quote_plus(freelance_keyword),
+      "Fiverr":"https://www.fiverr.com/search/gigs?query="+quote_plus(freelance_keyword),
+      "PeoplePerHour":"https://www.peopleperhour.com/freelance-jobs?search="+quote_plus(freelance_keyword),
+      "Guru":"https://www.guru.com/d/jobs/?search="+quote_plus(freelance_keyword),
+      "Projects.co.id":"https://projects.co.id/public/browse_projects/listing?search="+quote_plus(freelance_keyword),
+      "Sribu":"https://www.sribu.com/id/projects",
+      "Fastwork":"https://fastwork.id/"}
+    st.markdown("**Marketplace freelance**")
+    portal_cols=st.columns(4)
+    for i,(name,url) in enumerate(portals.items()):
+        portal_cols[i%4].link_button(name,url,use_container_width=True)
+    if freelance_submit:
+        found=[]; errors=[]
+        with st.spinner("Mencari proyek dari sumber API yang tersedia..."):
+            if jooble_key:
+                try:
+                    found.extend(fetch_jooble(freelance_keyword,freelance_location,jooble_key))
+                except Exception as exc:
+                    errors.append("Jooble: {} — {}".format(type(exc).__name__,exc))
+            else:
+                errors.append("Jooble dilewati: JOOBLE_API_KEY belum diatur.")
+            try:
+                found.extend(fetch_freelancer(freelance_keyword,fl_token))
+            except Exception as exc:
+                errors.append("Freelancer API: {} — {}".format(type(exc).__name__,exc))
+        if found:
+            df=pd.DataFrame(found).drop_duplicates(subset=["Posisi","Perusahaan","Link"])
+            loc=df["Lokasi"].astype(str).str.lower()
+            if freelance_market.startswith("Dalam"):
+                df=df[loc.str.contains("indonesia|jakarta|bandung|surabaya|yogyakarta|remote",regex=True,na=False)]
+            elif freelance_market.startswith("Luar"):
+                df=df[~loc.str.contains("indonesia|jakarta|bandung|surabaya|yogyakarta",regex=True,na=False)]
+            if freelance_category!="Semua kategori":
+                terms=[x for x in freelance_category.lower().replace("&"," ").split() if len(x)>2]
+                mask=df[["Posisi","Tags"]].astype(str).apply(lambda col: col.str.lower().apply(lambda val:any(t in val for t in terms))).any(axis=1)
+                df=df[mask]
+            st.session_state.freelance_results=df.reset_index(drop=True)
+        else:
+            st.session_state.freelance_results=pd.DataFrame()
+        st.session_state.freelance_errors=errors
+        st.session_state.freelance_market_label=freelance_market
+    for err in st.session_state.get("freelance_errors",[]):
+        st.warning(err)
+    fr=st.session_state.get("freelance_results",pd.DataFrame())
+    if not fr.empty:
+        st.success("{} listing ditemukan untuk {}.".format(len(fr),st.session_state.get("freelance_market_label","target pasar")))
+        view=fr.copy(); view.insert(0,"Pilih",False)
+        chosen=st.data_editor(view,hide_index=True,use_container_width=True,
+          disabled=[x for x in view.columns if x!="Pilih"],
+          column_config={"Pilih":st.column_config.CheckboxColumn("Tambah ke tracker"),
+                         "Link":st.column_config.LinkColumn("Detail / Apply",display_text="Buka proyek")},
+          key="freelance_results_editor")
+        if st.button("➕ Tambahkan proyek terpilih ke tracker",key="freelance_add_tracker"):
+            tracker=st.session_state.application_tracker.copy(); added=0
+            for _,item in chosen[chosen["Pilih"]].iterrows():
+                duplicate=((tracker["Posisi"]==item["Posisi"])&(tracker["Perusahaan"]==item["Perusahaan"])).any() if not tracker.empty else False
+                if not duplicate:
+                    tracker.loc[len(tracker)]={"Posisi":item["Posisi"],"Perusahaan":item["Perusahaan"],"Lokasi":item["Lokasi"],
+                      "Sumber":item["Sumber"],"Status":"Target","Tanggal Lamar":"","Kontak/HR":"",
+                      "Tindak Lanjut":"Proyek freelance — periksa scope, milestone, budget, dan terms.",
+                      "Tanggal Tindak Lanjut":"","Prioritas":"Belum ditetapkan","Catatan":"Dari menu Freelancer.","Link":item["Link"]}
+                    added+=1
+            st.session_state.application_tracker=tracker
+            st.success("{} proyek ditambahkan ke tracker.".format(added))
+        st.download_button("⬇️ Unduh hasil CSV",fr.to_csv(index=False).encode("utf-8-sig"),"freelance_projects.csv","text/csv")
+    elif freelance_submit:
+        st.info("Belum ada hasil API untuk filter ini. Gunakan marketplace di atas untuk menelusuri listing langsung.")
+    st.caption("Filter lokasi bergantung pada label lokasi dari API; listing Remote/Global tidak selalu menunjukkan negara klien. Periksa syarat platform, biaya, escrow, dan risiko penipuan sebelum menerima proyek.")
 
 with tab_cv:
     st.subheader("AI CV Analyzer")
@@ -983,10 +1188,10 @@ with tab_dashboard:
 
 with tab_psych:
     st.subheader("Psychometric Test & Assessment Center")
-    st.write("Latihan bertahap untuk tipe asesmen yang umum digunakan dalam proses rekrutmen perusahaan nasional dan multinasional. Ini simulasi belajar, bukan tes resmi atau alat diagnosis psikologis.")
+    st.write("Latihan bertahap untuk tipe asesmen yang umum digunakan dalam proses rekrutmen perusahaan nasional dan multinasional. Setiap tes objektif berisi 25 soal dengan penilaian dan pembahasan. Ini simulasi belajar, bukan tes resmi atau alat diagnosis psikologis.")
     category = st.selectbox("Pilih jenis latihan", list(PSYCHOMETRIC_BANK), key="psych_category")
     questions = PSYCHOMETRIC_BANK[category]
-    st.caption(f"{len(questions)} soal latihan · Pilih jawaban terbaik, lalu kirim untuk melihat pembahasan.")
+    st.caption(f"{len(questions)} soal latihan · 25 soal per tes. Pilih jawaban terbaik, lalu kirim untuk melihat pembahasan.")
     with st.form("psychometric_practice_form"):
         answers = []
         for qi, question in enumerate(questions):
