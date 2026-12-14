@@ -357,6 +357,16 @@ PSYCHOMETRIC_BANK = {
         {"q":"Deadline proyek terancam karena keterlambatan material. Langkah awal paling tepat?","o":["Mengubah laporan agar terlihat sesuai jadwal","Memetakan dampak, opsi mitigasi, dan mengomunikasikan rencana kepada pihak terkait","Menyalahkan pemasok di grup umum","Mengurangi inspeksi kualitas"],"a":1,"e":"Keputusan profesional didasarkan pada fakta, mitigasi, dan komunikasi."},
         {"q":"Atasan meminta angka laporan diubah tanpa bukti pendukung. Apa respons terbaik?","o":["Mengikuti instruksi tanpa catatan","Menolak dengan emosi","Meminta dasar data, menjaga integritas laporan, dan eskalasi melalui jalur yang tepat","Menghapus seluruh laporan"],"a":2,"e":"Jaga akurasi dan integritas data serta gunakan jalur eskalasi."},
     ],
+    "Spatial & Mechanical Reasoning": [
+        {"q":"Sebuah roda gigi A berputar searah jarum jam dan bersinggungan langsung dengan roda gigi B. Ke arah mana B berputar?","o":["Searah jarum jam","Berlawanan arah jarum jam","Tidak bergerak","Arah tidak dapat ditentukan"],"a":1,"e":"Dua roda gigi yang bersinggungan langsung berputar berlawanan arah."},
+        {"q":"Sebuah benda menghadap utara. Benda diputar 90° searah jarum jam, lalu 180° berlawanan arah jarum jam. Kini menghadap ke arah…","o":["Utara","Timur","Selatan","Barat"],"a":3,"e":"Utara → timur → barat setelah putaran 180° berlawanan arah jarum jam."},
+        {"q":"Jika satu katrol tetap hanya mengubah arah tarikan tanpa mengurangi beban ideal, keuntungan mekanisnya adalah…","o":["0,5","1","2","4"],"a":1,"e":"Katrol tetap ideal mengubah arah gaya; keuntungan mekanisnya 1."},
+    ],
+    "Work Sample & Prioritization": [
+        {"q":"Anda menerima tiga tugas: insiden keselamatan aktif, laporan rutin tenggat besok, dan rapat mingguan. Prioritas pertama?","o":["Rapat mingguan","Laporan rutin","Tangani dan eskalasi insiden keselamatan","Tunggu instruksi"],"a":2,"e":"Risiko keselamatan yang aktif harus ditangani terlebih dahulu."},
+        {"q":"Data produksi harian berbeda antara laporan dispatcher dan sistem fleet. Langkah pertama?","o":["Pilih angka yang lebih tinggi","Telusuri sumber, definisi, waktu pencatatan, dan rekonsiliasi data","Rata-ratakan tanpa pemeriksaan","Hapus salah satu laporan"],"a":1,"e":"Validasi sumber dan definisi sebelum menetapkan angka resmi."},
+        {"q":"Biaya proyek melewati anggaran. Informasi awal paling penting untuk dianalisis?","o":["Warna dashboard","Varians terhadap anggaran, penyebab, komitmen biaya, dan proyeksi akhir","Jumlah halaman laporan","Nama pembuat spreadsheet"],"a":1,"e":"Analisis varians dan forecast membantu mengidentifikasi penyebab serta dampak."},
+    ],
 }
 
 tab_search, tab_cv, tab_cv_jobs, tab_match, tab_letter, tab_interview, tab_psych, tab_tracker, tab_dashboard, tab_strategy = st.tabs(["🔎 Pencarian", "📄 AI CV Analyzer", "🧠 CV Job Finder", "🎯 AI Job Matching", "✉️ Cover Letter", "🎤 Interview Prep", "🧩 Psikotes", "📌 Tracker", "📊 Pipeline Dashboard", "🧭 Strategi"])
