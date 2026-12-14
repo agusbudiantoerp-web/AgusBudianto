@@ -647,10 +647,17 @@ with tab_freelance:
         if found:
             df=pd.DataFrame(found).drop_duplicates(subset=["Posisi","Perusahaan","Link"])
             loc=df["Lokasi"].astype(str).str.lower()
+            source=df["Sumber"].astype(str).str.lower()
+            indonesia_pattern="indonesia|jakarta|bandung|surabaya|yogyakarta|medan|semarang|makassar|bali"
             if freelance_market.startswith("Dalam"):
-                df=df[loc.str.contains("indonesia|jakarta|bandung|surabaya|yogyakarta|remote",regex=True,na=False)]
+                # Only keep listings whose source explicitly labels an Indonesian location.
+                # Freelancer API projects are global/remote and do not reliably expose client country.
+                df=df[source.eq("jooble") & loc.str.contains(indonesia_pattern,regex=True,na=False)]
             elif freelance_market.startswith("Luar"):
-                df=df[~loc.str.contains("indonesia|jakarta|bandung|surabaya|yogyakarta",regex=True,na=False)]
+                # Freelancer marketplace projects are global; exclude only clearly Indonesian Jooble listings.
+                is_freelancer=source.eq("freelancer")
+                is_non_indonesian_jooble=source.eq("jooble") & ~loc.str.contains(indonesia_pattern,regex=True,na=False) & ~loc.str.fullmatch("remote|worldwide|anywhere",na=False)
+                df=df[is_freelancer | is_non_indonesian_jooble]
             if freelance_category!="Semua kategori":
                 terms=[x for x in freelance_category.lower().replace("&"," ").split() if len(x)>2]
                 mask=df[["Posisi","Tags"]].astype(str).apply(lambda col: col.str.lower().apply(lambda val:any(t in val for t in terms))).any(axis=1)
