@@ -200,12 +200,12 @@ def extract_cv_text(upload):
     raise ValueError("Format file belum didukung. Gunakan PDF, DOCX, atau TXT.")
 
 
-def call_ai(system_prompt, user_prompt, api_key, model="gpt-4o-mini"):
-    """Optional OpenAI API integration; no key means AI generation is unavailable."""
+def call_ai(system_prompt, user_prompt, api_key, model="openai/gpt-oss-20b"):
+    """Groq OpenAI-compatible API integration for Job Hub AI features."""
     if not api_key:
-        raise ValueError("OPENAI_API_KEY belum diatur di Streamlit Secrets.")
+        raise ValueError("GROQ_API_KEY belum diatur di Streamlit Secrets.")
     response = requests.post(
-        "https://api.openai.com/v1/chat/completions",
+        "https://api.groq.com/openai/v1/chat/completions",
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         json={"model": model, "temperature": 0.3,
               "messages": [{"role": "system", "content": system_prompt},
@@ -463,7 +463,7 @@ with tab_cv:
                 st.session_state.cv_ai_review = call_ai(
                     "Anda konsultan rekrutmen senior. Evaluasi CV secara spesifik dan konstruktif: positioning, kekuatan, kelemahan, keyword gap, dan lima perbaikan prioritas. Jangan mengarang fakta atau pencapaian.",
                     f"Target: {cv_track}. Konteks kandidat: sekitar 7 tahun mining termasuk kepala produksi dan sekitar 7 tahun konstruksi/sipil.\nCV:\n{cv_text[:25000]}",
-                    secret("OPENAI_API_KEY"))
+                    secret("GROQ_API_KEY"))
             except Exception as exc:
                 st.error(f"Evaluasi AI belum tersedia: {exc}")
     if st.session_state.get("cv_ai_review"):
@@ -761,7 +761,7 @@ with tab_match:
                 st.session_state.match_ai_result = call_ai(
                     "Anda analis talent acquisition. Bandingkan CV dan lowongan. Pisahkan syarat wajib/preferensi, bukti pengalaman yang relevan, gap nyata, pertanyaan klarifikasi, serta rekomendasi APPLY / CONSIDER / LOW PRIORITY. Jangan menyamakan kata kunci dengan kompetensi dan jangan mengarang pengalaman.",
                     f"JOB DESCRIPTION:\n{jd[:16000]}\n\nCV:\n{match_cv[:16000]}",
-                    secret("OPENAI_API_KEY"))
+                    secret("GROQ_API_KEY"))
             except Exception as exc:
                 st.error(f"AI matching belum tersedia: {exc}")
     if st.session_state.get("match_ai_result"):
@@ -785,7 +785,7 @@ with tab_letter:
                 st.session_state.generated_letter = call_ai(
                     "Tulis surat lamaran yang spesifik, ringkas, faktual, dan siap diedit. Jangan mengarang angka, sertifikasi, pencapaian, atau kontak. Gunakan placeholder bila data tidak tersedia.",
                     f"Bahasa: {language}. Gaya: {tone}. Posisi: {role}. Perusahaan: {company}.\nCV:\n{letter_cv[:14000]}\nLowongan:\n{letter_jd[:10000]}\nMaksimal 300 kata.",
-                    secret("OPENAI_API_KEY"))
+                    secret("GROQ_API_KEY"))
             except Exception as exc:
                 st.error(f"Cover letter belum tersedia: {exc}")
     if st.session_state.get("generated_letter"):
@@ -803,7 +803,7 @@ with tab_interview:
             st.session_state.interview_pack = call_ai(
                 "Anda hiring manager dan interview coach di mining, konstruksi, dan finance. Buat 10 pertanyaan realistis, alasan pertanyaan, kerangka jawaban STAR, serta pertanyaan balik kandidat. Jangan mengarang jawaban faktual kandidat.",
                 f"Bahasa: {prep_lang}. Posisi: {prep_role}. Perusahaan: {prep_company}.\nLowongan:\n{prep_jd[:10000]}\nKandidat memiliki sekitar 7 tahun pengalaman mining termasuk kepala produksi dan sekitar 7 tahun konstruksi/sipil.",
-                secret("OPENAI_API_KEY"))
+                secret("GROQ_API_KEY"))
         except Exception as exc:
             st.error(f"Paket AI belum tersedia: {exc}")
     if st.session_state.get("interview_pack"):
