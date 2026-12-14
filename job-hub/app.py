@@ -605,6 +605,100 @@ def add_specialized_psychometric_tests():
 add_specialized_psychometric_tests()
 
 
+def add_industry_assessment_banks():
+    # Advanced, role-relevant case questions; calculations use transparent assumptions.
+    mining = [
+        ("Produksi aktual 8.400 bcm dari rencana 9.000 bcm. Berapa pencapaian rencana?",["90%","92%","93,3%","96%"],2,"8.400 ÷ 9.000 × 100% = 93,3%."),
+        ("Pit menghasilkan 120.000 ton waste dan 40.000 ton ore. Berapa stripping ratio (waste:ore)?",["2:1","3:1","4:1","5:1"],1,"Stripping ratio = 120.000 ÷ 40.000 = 3:1."),
+        ("Alat tersedia 20 jam dari 24 jam kalender. Physical availability-nya?",["80,0%","83,3%","85,0%","90,0%"],1,"PA = 20 ÷ 24 × 100% = 83,3%."),
+        ("Excavator berproduksi 7 jam dari 10 jam available. Utilization terhadap available time?",["60%","65%","70%","75%"],2,"Utilization = 7 ÷ 10 × 100% = 70%."),
+        ("Konsumsi solar 18.000 liter untuk 6.000 bcm. Fuel ratio?",["2,0 L/bcm","2,5 L/bcm","3,0 L/bcm","3,5 L/bcm"],2,"Fuel ratio = 18.000 ÷ 6.000 = 3,0 liter/bcm."),
+        ("Biaya penambangan Rp4,8 miliar untuk 160.000 ton. Cost per ton?",["Rp25.000","Rp28.000","Rp30.000","Rp32.000"],2,"Rp4,8 miliar ÷ 160.000 ton = Rp30.000/ton."),
+        ("Kadar head 1,20%, recovery 85%, feed 10.000 ton. Perkiraan logam terkandung yang pulih?",["85 ton","96 ton","102 ton","120 ton"],2,"10.000 × 1,20% × 85% = 102 ton logam."),
+        ("Ore mined 50.000 ton dengan kadar 1,0%; setelah dilution 10% material barren masuk. Kadar campuran mendekati…",["0,80%","0,91%","1,00%","1,10%"],1,"Asumsi tonase barren 10% dari ore: 50.000 × 1% ÷ 55.000 = 0,91%."),
+        ("Haul truck cycle time naik dari 30 menjadi 36 menit. Dampak teoritis terhadap trip per jam?",["Turun 10%","Turun 16,7%","Turun 20%","Naik 20%"],1,"Trip/jam berbanding terbalik dengan cycle time: 30/36 = 83,3%, turun 16,7%."),
+        ("Dua sumber data produksi berbeda 4%. Langkah supervisor paling tepat?",["Pilih angka tertinggi","Rekonsiliasi definisi, cut-off, alat ukur, dan sumber transaksi","Rata-ratakan langsung","Hapus catatan yang berbeda"],1,"Rekonsiliasi sumber dan cut-off sebelum angka disahkan."),
+        ("Terjadi near miss di area loading tanpa cedera. Tindakan awal terbaik?",["Tidak perlu dicatat","Amankan bahaya, laporkan, investigasi penyebab, dan tetapkan kontrol","Tunggu insiden berulang","Cari orang untuk dihukum"],1,"Near miss adalah sinyal risiko; kendalikan bahaya dan lakukan pembelajaran."),
+        ("Rencana produksi naik 15%, tetapi kapasitas hauling tetap. Risiko utama yang perlu diuji?",["Warna dashboard","Kecukupan fleet, cycle time, antrean, jalan angkut, dan jam kerja","Jumlah rapat","Format laporan"],1,"Kapasitas sistem hauling dan bottleneck menentukan kemampuan menaikkan produksi."),
+        ("Downtime tak terencana 12 jam dari 200 scheduled hours. Unscheduled downtime rate?",["4%","5%","6%","8%"],2,"12 ÷ 200 × 100% = 6%."),
+        ("Ore stockpile awal 8.000 ton, masuk 12.000 ton, terkirim 15.500 ton. Stok akhir?",["3.500 ton","4.000 ton","4.500 ton","5.000 ton"],2,"8.000 + 12.000 − 15.500 = 4.500 ton, sebelum penyesuaian survey."),
+        ("Operator meminta melanjutkan kerja saat visibility haul road di bawah batas aman. Respons?",["Lanjut dengan kecepatan tinggi","Hentikan/ubah operasi sesuai prosedur visibility dan lakukan penilaian ulang","Ikuti target produksi","Serahkan keputusan tanpa kontrol"],1,"Kontrol risiko kritis dan standar site mengalahkan tekanan target."),
+        ("Produktivitas excavator 900 bcm per jam, bekerja 7 jam efektif. Output shift?",["5.300 bcm","6.000 bcm","6.300 bcm","6.900 bcm"],2,"900 × 7 = 6.300 bcm."),
+        ("Target availability 90%, aktual 84%. Gap terhadap target adalah…",["4 percentage points","5 percentage points","6 percentage points","6% relatif"],2,"Selisih 90% − 84% = 6 percentage points."),
+        ("Grade control menunjukkan kadar lebih rendah dari model. Keputusan awal paling kuat?",["Mengubah angka model","Validasi sampling, QA/QC, batas ore-waste, dan pemetaan geologi","Mengirim seluruh material ke plant","Mengabaikan hasil assay"],1,"Pastikan validitas data dan kontrol grade sebelum keputusan penambangan."),
+        ("Biaya aktual Rp33.000/ton dibanding budget Rp30.000/ton. Cost overrun relatif?",["8%","10%","12%","15%"],1,"(33.000 − 30.000) ÷ 30.000 = 10%."),
+        ("Maintenance backlog kritis meningkat. Indikator paling berguna untuk prioritas?",["Jumlah email","Criticality aset, risiko kegagalan, dampak produksi, dan lead time suku cadang","Urutan nama teknisi","Usia spreadsheet"],1,"Prioritas berbasis risiko aset dan konsekuensi kegagalan."),
+        ("Curah hujan tinggi diprediksi pada area disposal. Tindakan perencanaan terbaik?",["Tidak mengubah rencana","Evaluasi geoteknik, drainase, akses, kapasitas, dan trigger penghentian","Menaikkan kecepatan dump truck","Menghapus inspeksi"],1,"Kondisi disposal memerlukan kontrol geoteknik dan air yang terencana."),
+        ("Rekonsiliasi survey menunjukkan volume aktual lebih rendah 7% dari dispatch. Fokus investigasi?",["Mengubah target","Survey method, swell factor, payload, waktu cut-off, dan material movement","Menilai penampilan operator","Mengabaikan selisih"],1,"Telusuri perbedaan metode ukur dan asumsi volume serta transaksi."),
+        ("Satu unit kritis berulang kali gagal. Analisis yang paling tepat?",["Ganti operator otomatis","RCA dengan histori failure, duty cycle, kondisi operasi, dan maintenance","Tunda perbaikan","Hanya tambah inspeksi visual"],1,"Root cause analysis menguji penyebab sistemik, bukan langsung menyalahkan individu."),
+        ("Jika target ore 24.000 ton/hari dan realisasi 21.600 ton/hari, kekurangan tonase?",["1.200 ton","1.800 ton","2.400 ton","2.600 ton"],2,"24.000 − 21.600 = 2.400 ton/hari."),
+        ("Manajer meminta laporan produksi ditutup sebelum data timbang diverifikasi. Sikap profesional?",["Tutup dengan angka perkiraan tanpa label","Laporkan status provisional, jelaskan gap, dan finalisasi setelah validasi","Sesuaikan angka ke target","Hilangkan catatan ketidakpastian"],1,"Bedakan data provisional dan final; transparansi menjaga integritas pelaporan.")
+    ]
+    construction = [
+        ("Volume beton slab 20 m × 12 m × 0,15 m. Kebutuhan teoritis?",["30 m³","32 m³","36 m³","40 m³"],2,"Volume = 20 × 12 × 0,15 = 36 m³, belum termasuk waste allowance."),
+        ("Produktivitas tim 48 m² dalam 6 jam. Laju per jam?",["6 m²/jam","7 m²/jam","8 m²/jam","9 m²/jam"],2,"48 ÷ 6 = 8 m²/jam."),
+        ("Anggaran pekerjaan Rp2 miliar; earned value Rp800 juta dan actual cost Rp1 miliar. CPI?",["0,80","0,90","1,00","1,25"],0,"CPI = EV/AC = 800/1.000 = 0,80; biaya kurang efisien."),
+        ("PV Rp900 juta dan EV Rp810 juta. SPI?",["0,85","0,90","1,00","1,11"],1,"SPI = EV/PV = 810/900 = 0,90; progres tertinggal dari rencana."),
+        ("Pekerjaan terpasang 1.200 m² dari total 1.500 m². Progress fisik?",["75%","80%","85%","90%"],1,"1.200 ÷ 1.500 × 100% = 80%."),
+        ("RAB item 500 m³ beton @Rp1,2 juta/m³. Nilai anggaran?",["Rp500 juta","Rp550 juta","Rp600 juta","Rp650 juta"],2,"500 × Rp1,2 juta = Rp600 juta."),
+        ("Kebutuhan besi 12 m per batang; total panjang 1.080 m. Batang teoritis?",["80","85","90","95"],2,"1.080 ÷ 12 = 90 batang, belum termasuk waste dan sambungan."),
+        ("Dinding 10 m × 3 m memiliki bukaan 2 m × 1 m. Luas bersih?",["26 m²","27 m²","28 m²","29 m²"],2,"Luas bersih = 30 − 2 = 28 m²."),
+        ("Kontraktor mengajukan variation order 8% dari kontrak Rp15 miliar. Nilai VO?",["Rp900 juta","Rp1,0 miliar","Rp1,2 miliar","Rp1,5 miliar"],2,"8% × Rp15 miliar = Rp1,2 miliar."),
+        ("Keterlambatan material kritis 10 hari pada jalur kritis. Dampak paling mungkin?",["Tidak ada dampak otomatis","Tanggal selesai berpotensi mundur kecuali recovery/float tersedia","Biaya pasti turun","Mutu otomatis meningkat"],1,"Aktivitas jalur kritis dapat menggeser tanggal selesai bila tidak ada mitigasi."),
+        ("Inspeksi menemukan tulangan tidak sesuai shop drawing sebelum pengecoran. Tindakan?",["Tetap cor agar jadwal terjaga","Issue NCR/hold point, koreksi, dan inspeksi ulang sebelum cor","Tutup dengan beton tambahan","Ubah gambar tanpa persetujuan"],1,"Jangan menutup pekerjaan yang belum memenuhi persyaratan; lakukan koreksi dan verifikasi."),
+        ("Biaya aktual Rp1,08 miliar untuk earned value Rp900 juta. CPI?",["0,75","0,83","0,90","1,20"],1,"CPI = 900/1.080 = 0,833; dibulatkan 0,83."),
+        ("Dari 40 pekerja, 5 tidak hadir. Tingkat kehadiran?",["82,5%","85%","87,5%","90%"],2,"(40 − 5) ÷ 40 × 100% = 87,5%."),
+        ("Excavation 600 m³ diselesaikan 4 hari oleh 2 excavator. Produktivitas rata-rata per excavator per hari?",["60 m³","70 m³","75 m³","80 m³"],2,"600 ÷ (4 × 2) = 75 m³ per excavator per hari."),
+        ("Kebutuhan cash proyek minggu depan tinggi, tetapi progress claim belum disetujui. Risiko utama?",["Risiko likuiditas/cash flow","Risiko kurs saja","Tidak ada risiko","Hanya risiko mutu"],0,"Pengeluaran mendahului penerimaan dapat menimbulkan tekanan modal kerja."),
+        ("Kualitas beton tidak mencapai kuat tekan spesifikasi. Langkah pertama?",["Menerima tanpa evaluasi","Review hasil uji, sampling, curing, batch record, dan instruksi engineer","Menambah beban struktur","Menghapus hasil uji"],1,"Evaluasi bukti mutu dan prosedur teknis sebelum keputusan remedial."),
+        ("Rencana 30 hari: 900 m pipa; realisasi 720 m. Varians kuantitas?",["120 m","150 m","180 m","200 m"],2,"900 − 720 = 180 m di bawah rencana."),
+        ("Jika biaya material naik 6% dari Rp750 juta, tambahan biaya?",["Rp35 juta","Rp40 juta","Rp45 juta","Rp50 juta"],2,"6% × Rp750 juta = Rp45 juta."),
+        ("Dua aktivitas dapat berjalan paralel, masing-masing 5 dan 7 hari. Durasi minimum bila tanpa ketergantungan?",["5 hari","7 hari","10 hari","12 hari"],1,"Aktivitas paralel selesai mengikuti durasi terpanjang, yaitu 7 hari."),
+        ("Pekerja masuk ruang terbatas tanpa gas test dan izin kerja. Tindakan?",["Biarkan jika berpengalaman","Hentikan akses, amankan area, lakukan gas test dan permit sesuai prosedur","Minta bekerja cepat","Cukup gunakan masker biasa"],1,"Ruang terbatas memerlukan kontrol izin, pengujian atmosfer, dan rencana penyelamatan."),
+        ("Subkontraktor mengklaim 100% progress, tetapi bukti ukur menunjukkan 85%. Respons?",["Setujui untuk menjaga hubungan","Verifikasi quantity bersama, dokumentasikan, dan bayar sesuai progress tervalidasi","Bayar penuh lalu koreksi nanti","Tolak semua klaim tanpa pemeriksaan"],1,"Pembayaran harus berbasis pengukuran dan bukti yang dapat diaudit."),
+        ("Estimasi biaya akhir (EAC) sederhana jika BAC Rp10 miliar dan CPI 0,8 adalah…",["Rp8 miliar","Rp10 miliar","Rp12,5 miliar","Rp ಗು"],2,"EAC = BAC/CPI = Rp10 miliar/0,8 = Rp12,5 miliar."),
+        ("Pekerjaan atap dijadwalkan saat angin melebihi batas aman site. Prioritas?",["Kejar pekerjaan sebelum hujan","Tunda pekerjaan di ketinggian sesuai batas cuaca dan evaluasi ulang","Kurangi jumlah pekerja saja","Lepas pengaman agar cepat"],1,"Kondisi cuaca dapat menjadi trigger penghentian kerja berisiko tinggi."),
+        ("Dokumen as-built berbeda dari kondisi terpasang. Tindakan terbaik?",["Biarkan untuk serah terima","Lakukan redline, verifikasi lapangan, dan update as-built terkendali","Ubah kondisi lapangan tanpa persetujuan","Hapus revisi"],1,"As-built harus merefleksikan kondisi aktual dan melalui kontrol dokumen."),
+        ("Rencana mutu proyek memiliki hold point sebelum pengecoran. Maknanya?",["Pekerjaan boleh lanjut tanpa inspeksi","Pekerjaan tidak boleh lanjut sebelum inspeksi/persetujuan yang ditetapkan","Hanya formalitas dokumentasi","Pemeriksaan setelah beton mengeras"],1,"Hold point adalah titik wajib verifikasi sebelum tahap berikutnya.")
+    ]
+    investment = [
+        ("Pendapatan Rp500 miliar dan HPP Rp350 miliar. Gross profit margin?",["20%","25%","30%","35%"],2,"Gross profit = 500 − 350 = 150; margin = 150/500 = 30%."),
+        ("EBIT Rp90 miliar dari revenue Rp600 miliar. EBIT margin?",["10%","12%","15%","18%"],2,"EBIT margin = 90/600 = 15%."),
+        ("Aset lancar Rp240 miliar dan liabilitas lancar Rp160 miliar. Current ratio?",["1,2x","1,5x","1,8x","2,0x"],1,"Current ratio = 240/160 = 1,5x."),
+        ("Utang berbunga Rp300 miliar dan ekuitas Rp500 miliar. Debt-to-equity?",["0,4x","0,5x","0,6x","0,8x"],2,"D/E = 300/500 = 0,6x."),
+        ("Laba bersih Rp48 miliar dan rata-rata ekuitas Rp400 miliar. ROE?",["8%","10%","12%","14%"],2,"ROE = 48/400 = 12%."),
+        ("EBITDA Rp120 miliar dan EV Rp900 miliar. EV/EBITDA?",["6,5x","7,0x","7,5x","8,0x"],2,"EV/EBITDA = 900/120 = 7,5x."),
+        ("Harga saham Rp1.500 dan EPS Rp150. P/E ratio?",["8x","9x","10x","12x"],2,"P/E = harga/EPS = 1.500/150 = 10x."),
+        ("Arus kas operasi Rp100 miliar, capex Rp35 miliar. Free cash flow sederhana?",["Rp55 miliar","Rp60 miliar","Rp65 miliar","Rp75 miliar"],2,"FCF sederhana = CFO − capex = Rp65 miliar."),
+        ("Persediaan naik Rp20 miliar sementara penjualan tetap. Dampak umum pada CFO, ceteris paribus?",["CFO naik Rp20 miliar","CFO turun Rp20 miliar","Tidak berdampak","Laba bersih otomatis turun"],1,"Kenaikan persediaan menyerap kas/modal kerja sehingga mengurangi CFO."),
+        ("Revenue naik 10%, tetapi piutang naik 35%. Sinyal yang perlu diperiksa?",["Kualitas penagihan dan pengakuan pendapatan","Pasti peningkatan margin","Pasti penurunan utang","Tidak ada risiko"],0,"Pertumbuhan piutang jauh lebih cepat dari penjualan perlu diuji terhadap collection dan kualitas revenue."),
+        ("Nilai kini Rp100 juta diterima 1 tahun lagi, discount rate 10%. Present value?",["Rp80,0 juta","Rp90,9 juta","Rp100 juta","Rp110 juta"],1,"PV = 100/(1+10%) = Rp90,91 juta."),
+        ("Perusahaan memiliki EBITDA Rp200 miliar dan multiple wajar 6x. Estimasi EV?",["Rp1,0 triliun","Rp1,1 triliun","Rp1,2 triliun","Rp1,4 triliun"],2,"EV indikatif = EBITDA × multiple = 200 × 6 = Rp1,2 triliun."),
+        ("Market cap Rp4 triliun dan laba bersih Rp400 miliar. P/E?",["8x","9x","10x","12x"],2,"P/E = 4 triliun/400 miliar = 10x."),
+        ("Bunga utang Rp30 miliar dan EBIT Rp120 miliar. Interest coverage?",["2x","3x","4x","5x"],2,"Interest coverage = EBIT/beban bunga = 120/30 = 4x."),
+        ("Perusahaan mencatat laba bersih positif tetapi CFO negatif dua tahun. Analisis awal?",["Abaikan karena laba positif","Periksa modal kerja, piutang, persediaan, kualitas laba, dan pembayaran","Anggap pasti fraud","Beli saham otomatis"],1,"Perbedaan laba dan kas perlu direkonsiliasi sebelum menilai kualitas earnings."),
+        ("Harga beli saham Rp1.000, harga jual Rp1.100, dividen Rp20. Total return sebelum biaya?",["10%","11%","12%","15%"],2,"Return = (1.100 − 1.000 + 20)/1.000 = 12%."),
+        ("Portofolio 60% aset A return 10% dan 40% aset B return 5%. Return tertimbang?",["6%","7%","8%","9%"],2,"0,6 × 10% + 0,4 × 5% = 8%."),
+        ("Saham turun 20%. Kenaikan yang dibutuhkan untuk kembali ke harga awal?",["20%","22,5%","25%","30%"],2,"Dari 80 ke 100 perlu kenaikan 20/80 = 25%."),
+        ("Net debt Rp600 miliar dan EBITDA Rp150 miliar. Net debt/EBITDA?",["2x","3x","4x","5x"],2,"600/150 = 4x; interpretasi harus dibandingkan dengan covenant dan karakter bisnis."),
+        ("Biaya ekuitas 14%, biaya utang setelah pajak 8%, bobot ekuitas 60%, utang 40%. WACC sederhana?",["9,6%","10,8%","11,6%","12,4%"],2,"WACC = 60%×14% + 40%×8% = 11,6%."),
+        ("Dalam DCF, terminal value sangat dominan terhadap EV. Risiko utama?",["Tidak ada risiko","Valuasi sangat sensitif terhadap asumsi terminal growth dan discount rate","DCF selalu salah","Cash flow tidak relevan"],1,"Terminal value yang dominan membuat hasil sensitif pada asumsi jangka panjang."),
+        ("Perusahaan membukukan penjualan besar kepada satu pelanggan dengan piutang jatuh tempo lama. Risiko yang perlu diuji?",["Konsentrasi pelanggan dan recoverability piutang","Hanya risiko kurs","Pasti peningkatan kas","Tidak relevan"],0,"Konsentrasi dan umur piutang dapat memengaruhi kualitas pendapatan dan risiko kredit."),
+        ("ROE naik karena ekuitas turun tajam akibat buyback, sementara laba tetap. Interpretasi?",["Operasi pasti membaik","ROE dapat naik secara mekanis; analisis profitabilitas dan leverage secara terpisah","Risiko pasti turun","Revenue otomatis naik"],1,"ROE dipengaruhi laba dan basis ekuitas; kenaikan tidak selalu berarti operasi membaik."),
+        ("Harga obligasi fixed coupon umumnya bagaimana saat yield pasar naik?",["Naik","Turun","Tetap","Menjadi nol"],1,"Harga obligasi dan yield bergerak berlawanan arah, ceteris paribus."),
+        ("Sebelum merekomendasikan saham, data keuangan kuartalan ternyata sudah usang. Tindakan terbaik?",["Gunakan saja tanpa catatan","Tandai data stale, cari laporan terbaru, dan tahan kesimpulan sampai tervalidasi","Isi angka dengan estimasi pribadi","Abaikan tanggal data"],1,"Disiplin tanggal data dan validasi sumber merupakan bagian dari investment governance.")
+    ]
+    for name, rows in [
+        ("Mining Operations – Advanced Assessment", mining),
+        ("Construction Project – Advanced Assessment", construction),
+        ("Investment & Financial Analysis – Advanced Assessment", investment),
+    ]:
+        PSYCHOMETRIC_BANK[name] = [_mcq(q, opts, ans, exp) for q, opts, ans, exp in rows]
+
+
+add_industry_assessment_banks()
+
+
 tab_search, tab_freelance, tab_cv, tab_cv_jobs, tab_match, tab_letter, tab_interview, tab_psych, tab_tracker, tab_dashboard, tab_strategy = st.tabs(["🔎 Pencarian", "🌍 Freelancer", "📄 AI CV Analyzer", "🧠 CV Job Finder", "🎯 AI Job Matching", "✉️ Cover Letter", "🎤 Interview Prep", "🧩 Psikotes", "📌 Tracker", "📊 Pipeline Dashboard", "🧭 Strategi"])
 
 with tab_search:
