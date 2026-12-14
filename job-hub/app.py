@@ -1102,7 +1102,7 @@ with tab_interview:
                 if not job_text:
                     st.warning(f"{job_file.name}: teks tidak terbaca. Jika PDF hasil scan, lakukan OCR terlebih dahulu.")
                     continue
-                upload_label = f"File upload · {job_file.name}"
+                upload_label = f"File upload · {job_file.name}" if job_file.name not in [x.get("filename") for x in interview_options.values()] else f"File upload · {job_file.name} (file {file_index + 1})"
                 uploaded_texts[upload_label] = job_text[:15000]
                 interview_options[upload_label] = {
                     "role": "", "company": "", "location": "",
@@ -1141,6 +1141,35 @@ with tab_interview:
         height=180, key="interview_jd_" + context_id
     )
     prep_lang = st.selectbox("Bahasa latihan", ["Bahasa Indonesia", "English"], key="interview_language")
+
+    # Batch forecast: generate a separate interview estimate for every uploaded vacancy.
+    if uploaded_texts:
+        st.markdown("#### Analisis seluruh lowongan yang diunggah")
+        st.caption(f"{len(uploaded_texts)} file lowongan siap dianalisis. Setiap file akan memperoleh hasil dan riwayatnya sendiri.")
+        if st.button("🚀 Estimasikan interview untuk SEMUA file", type="primary", key="interview_batch_forecast_button"):
+            st.session_state.interview_forecasts = st.session_state.get("interview_forecasts", {})
+            batch_errors = []
+            batch_progress = st.progress(0, text="Menyiapkan analisis...")
+            for batch_index, (batch_label, batch_jd) in enumerate(uploaded_texts.items()):
+                try:
+                    batch_context_id = str(abs(hash((batch_label, batch_jd))))
+                    batch_result = call_ai(
+                        "Anda adalah recruitment analyst dan interview coach senior. Analisis HANYA lowongan yang diberikan. Buat perkiraan seleksi spesifik: (1) tahapan seleksi berurutan, (2) estimasi jumlah putaran dan tipe pewawancara, (3) rentang waktu screening hingga keputusan akhir, (4) fokus dan contoh pertanyaan tiap putaran, (5) kompetensi, bukti pengalaman, dan dokumen yang harus disiapkan, (6) faktor yang mempercepat/memperlambat, (7) rencana persiapan 7 hari. Identifikasi posisi dan perusahaan dari deskripsi jika tersedia. Jika informasi tidak ada, nyatakan asumsi dan tingkat keyakinan. Jangan mengklaim mengetahui jadwal atau kebijakan internal perusahaan. Pisahkan fakta lowongan dari estimasi umum.",
+                        f"Bahasa: {prep_lang}. Nama file: {batch_label}. DESKRIPSI LOWONGAN:\\n{batch_jd[:12000]}\\nKonteks kandidat: sekitar 7 tahun pengalaman mining termasuk kepala produksi dan sekitar 7 tahun konstruksi/sipil. Jangan mengarang pencapaian kandidat.",
+                        secret("GROQ_API_KEY")
+                    )
+                    st.session_state.interview_forecasts[batch_context_id] = {
+                        "label": batch_label, "result": batch_result
+                    }
+                except Exception as exc:
+                    batch_errors.append(f"{batch_label}: {exc}")
+                batch_progress.progress((batch_index + 1) / len(uploaded_texts), text=f"Menganalisis {batch_index + 1}/{len(uploaded_texts)}: {batch_label}")
+            st.session_state.interview_batch_errors = batch_errors
+            st.success(f"Selesai. {len(uploaded_texts) - len(batch_errors)} dari {len(uploaded_texts)} lowongan berhasil dianalisis.")
+            if batch_errors:
+                for batch_error in batch_errors:
+                    st.warning(batch_error)
+
     if st.button("📅 Estimasikan proses interview untuk lowongan ini", type="primary", key="interview_forecast_button"):
         if not prep_role.strip() and not prep_jd.strip():
             st.warning("Isi posisi atau unggah deskripsi lowongan terlebih dahulu.")
@@ -1165,10 +1194,11 @@ with tab_interview:
         st.markdown(forecasts[context_id]["result"])
         st.caption("Estimasi ini berbasis isi lowongan dan pola rekrutmen umum, bukan jadwal resmi atau prediksi pasti perusahaan.")
     if forecasts:
-        with st.expander("Riwayat estimasi lowongan yang sudah dianalisis"):
+        with st.expander("Riwayat estimasi lowongan yang sudah dianalisis", expanded=bool(uploaded_texts)):
             for saved_id, saved in forecasts.items():
                 st.markdown(f"**{saved['label']}**")
                 st.markdown(saved["result"])
+                st.divider()
     with st.expander("Pertanyaan latihan dasar"):
         st.markdown("1. Ceritakan pengalaman memimpin tim lapangan.\n2. Bagaimana menjaga keselamatan dan target produksi?\n3. Ceritakan target yang tidak tercapai dan tindakan koreksi.\n4. Bagaimana mengendalikan biaya, produktivitas, dan kualitas?\n5. Ceritakan keputusan sulit yang pernah Anda ambil.")
 
