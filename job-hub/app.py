@@ -668,9 +668,9 @@ with tab_cv_jobs:
 
                 interview_pack = build_interview_competency_pack(selected_brief_job, candidate_profile)
                 st.markdown("**Interview Intelligence — pertanyaan berbasis posisi**")
-                for item in interview_pack["questions"]:
-                    with st.expander(item["area"] + ": " + item["question"]):
-                        st.write("**Bukti jawaban yang perlu disiapkan:** " + item["evidence"])
+                for question_index, item in enumerate(interview_pack["questions"], start=1):
+                    st.markdown(f"**{question_index}. {item['area']}: {item['question']}**")
+                    st.write("**Bukti jawaban yang perlu disiapkan:** " + item["evidence"])
                 st.write("**Kerangka STAR**")
                 for step in interview_pack["answer_framework"]:
                     st.write("• " + step)
