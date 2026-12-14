@@ -16,6 +16,27 @@ from recommendation_engine import extract_candidate_profile, build_search_querie
 from docx import Document
 
 st.set_page_config(page_title="Job Hub | Agus Budianto", page_icon="💼", layout="wide")
+st.markdown("""
+<style>
+.stApp {
+  background: linear-gradient(135deg, #063b66 0%, #087f8c 48%, #0b665e 100%);
+  background-attachment: fixed;
+}
+[data-testid="stHeader"] { background: rgba(3, 42, 72, 0.35); }
+[data-testid="stSidebar"] { background: linear-gradient(180deg, #063b66 0%, #075b68 55%, #0b665e 100%); }
+[data-testid="stTabs"] button[role="tab"] { color: #f0ffff; }
+[data-testid="stMetric"], [data-testid="stAlert"], div[data-testid="stExpander"] {
+  background-color: rgba(4, 43, 63, 0.30);
+  border-radius: 12px;
+}
+.stButton > button[kind="primary"], .stFormSubmitButton > button {
+  background: linear-gradient(90deg, #087f8c, #16a085);
+  border: 1px solid rgba(220,255,250,.35);
+  color: white;
+}
+</style>
+""", unsafe_allow_html=True)
+
 
 TIMEOUT = 18
 HEADERS = {"User-Agent": "JobHub-CareerAssistant/2.0"}
@@ -304,7 +325,41 @@ with st.sidebar:
     search_button = st.button("🔎 Cari lowongan", type="primary", use_container_width=True)
     st.caption("Data API di-cache 15 menit. Situs yang tidak menyediakan API dibuka melalui pencarian resmi.")
 
-tab_search, tab_cv, tab_cv_jobs, tab_match, tab_letter, tab_interview, tab_tracker, tab_dashboard, tab_strategy = st.tabs(["🔎 Pencarian", "📄 AI CV Analyzer", "🧠 CV Job Finder", "🎯 AI Job Matching", "✉️ Cover Letter", "🎤 Interview Prep", "📌 Tracker", "📊 Pipeline Dashboard", "🧭 Strategi"])
+
+PSYCHOMETRIC_BANK = {
+    "Numerical Reasoning": [
+        {"q":"Produksi meningkat dari 800 ton menjadi 1.000 ton. Berapa persen kenaikannya?","o":["20%","25%","ந30%"," Tuk  15%"],"a":1,"e":"(1.000 − 800) ÷ 800 × 100% = 25%."},
+        {"q":"Biaya proyek Rp240 juta. Jika 15% digunakan untuk mobilisasi, berapa nilainya?","o":["Rp24 juta","Rp30 juta","Rp36 juta","Rp42 juta"],"a":2,"e":"15% × Rp240 juta = Rp36 juta."},
+        {"q":"Rasio alat produktif dan standby adalah 4:1. Jika total 25 unit, berapa unit produktif?","o":["5","15","20","21"],"a":2,"e":"Total bagian 5; produktif = 4/5 × 25 = 20 unit."},
+    ],
+    "Verbal Reasoning": [
+        {"q":"Pernyataan: Semua supervisor wajib mengikuti briefing keselamatan. Budi adalah supervisor. Kesimpulan yang tepat?","o":["Budi mungkin ikut briefing","Budi wajib ikut briefing","Semua peserta briefing adalah supervisor","Tidak dapat disimpulkan"],"a":1,"e":"Kesimpulan langsung dari aturan umum dan identitas Budi."},
+        {"q":"Pilih kata yang paling dekat maknanya dengan 'efisien'.","o":["Boros","Tepat guna","Lambat","Kompleks"],"a":1,"e":"Efisien berarti mencapai hasil dengan penggunaan sumber daya yang tepat."},
+        {"q":"Teks: Perusahaan menunda proyek karena hasil inspeksi belum memenuhi standar. Alasan penundaan adalah…","o":["Anggaran habis","Inspeksi belum memenuhi standar","Tim tidak hadir","Permintaan klien berubah"],"a":1,"e":"Jawaban harus mengikuti informasi eksplisit pada teks."},
+    ],
+    "Logical & Abstract Reasoning": [
+        {"q":"Deret: 3, 6, 12, 24, … Angka berikutnya?","o":["30","36","42","48"],"a":3,"e":"Setiap angka dikalikan 2."},
+        {"q":"Deret huruf: A, C, F, J, O, … Huruf berikutnya?","o":["S","T","U","V"],"a":2,"e":"Lompatan bertambah: +2, +3, +4, +5, lalu +6 = U."},
+        {"q":"Semua alat A adalah alat B. Tidak ada alat B yang rusak. Kesimpulan?","o":["Sebagian A rusak","Tidak ada A yang rusak","Semua yang tidak rusak adalah A","Tidak dapat disimpulkan"],"a":1,"e":"Karena A termasuk B dan B tidak ada yang rusak, A juga tidak rusak."},
+    ],
+    "Data Interpretation": [
+        {"q":"Output tiga shift: 120, 150, dan 180 ton. Berapa rata-rata output per shift?","o":["140 ton","145 ton","150 ton","160 ton"],"a":2,"e":"(120 + 150 + 180) ÷ 3 = 150 ton."},
+        {"q":"Target bulanan 2.000 unit, realisasi 1.800 unit. Berapa pencapaian target?","o":["80%","85%","90%","95%"],"a":2,"e":"1.800 ÷ 2.000 × 100% = 90%."},
+        {"q":"Downtime turun dari 10 jam menjadi 7 jam. Berapa penurunan relatif?","o":["20%","25%","30%","35%"],"a":2,"e":"(10 − 7) ÷ 10 × 100% = 30%."},
+    ],
+    "Attention to Detail": [
+        {"q":"Pilih kode yang identik dengan: MX-7081-BQ","o":["MX-7081-BQ","MX-7801-BQ","MX-7081-B0","MX-708I-BQ"],"a":0,"e":"Periksa urutan digit dan perbedaan huruf I dengan angka 1."},
+        {"q":"Berapa banyak angka 7 pada deret 177270717?","o":["3","4","5","6"],"a":2,"e":"Angka 7 muncul lima kali."},
+        {"q":"Pilih pasangan yang berbeda.","o":["AB-119-X","AB-119-X","AB-191-X","AB-119-X"],"a":2,"e":"Hanya opsi ketiga yang menukar urutan angka 1 dan 9."},
+    ],
+    "Situational Judgement": [
+        {"q":"Anda menemukan risiko keselamatan yang dapat menghentikan operasi. Apa tindakan terbaik?","o":["Mengabaikan agar target tercapai","Menghentikan aktivitas berisiko sesuai prosedur, mengamankan area, dan melapor","Menunggu pergantian shift","Menyalahkan operator"],"a":1,"e":"Utamakan keselamatan, kendalikan risiko, dokumentasikan, dan eskalasi sesuai prosedur."},
+        {"q":"Deadline proyek terancam karena keterlambatan material. Langkah awal paling tepat?","o":["Mengubah laporan agar terlihat sesuai jadwal","Memetakan dampak, opsi mitigasi, dan mengomunikasikan rencana kepada pihak terkait","Menyalahkan pemasok di grup umum","Mengurangi inspeksi kualitas"],"a":1,"e":"Keputusan profesional didasarkan pada fakta, mitigasi, dan komunikasi."},
+        {"q":"Atasan meminta angka laporan diubah tanpa bukti pendukung. Apa respons terbaik?","o":["Mengikuti instruksi tanpa catatan","Menolak dengan emosi","Meminta dasar data, menjaga integritas laporan, dan eskalasi melalui jalur yang tepat","Menghapus seluruh laporan"],"a":2,"e":"Jaga akurasi dan integritas data serta gunakan jalur eskalasi."},
+    ],
+}
+
+tab_search, tab_cv, tab_cv_jobs, tab_match, tab_letter, tab_interview, tab_psych, tab_tracker, tab_dashboard, tab_strategy = st.tabs(["🔎 Pencarian", "📄 AI CV Analyzer", "🧠 CV Job Finder", "🎯 AI Job Matching", "✉️ Cover Letter", "🎤 Interview Prep", "🧩 Psikotes", "📌 Tracker", "📊 Pipeline Dashboard", "🧭 Strategi"])
 
 with tab_search:
     st.subheader("Pencarian lintas sumber")
@@ -914,6 +969,41 @@ with tab_dashboard:
     else:
         st.info("Belum ada tindak lanjut aktif. Tambahkan tanggal lamaran atau tanggal follow-up pada tracker.")
     st.caption("Dashboard menghitung data tracker aktif. Data tetap berada di session state; unduh CSV untuk backup lintas sesi.")
+
+
+with tab_psych:
+    st.subheader("Psychometric Test & Assessment Center")
+    st.write("Latihan bertahap untuk tipe asesmen yang umum digunakan dalam proses rekrutmen perusahaan nasional dan multinasional. Ini simulasi belajar, bukan tes resmi atau alat diagnosis psikologis.")
+    category = st.selectbox("Pilih jenis latihan", list(PSYCHOMETRIC_BANK), key="psych_category")
+    questions = PSYCHOMETRIC_BANK[category]
+    st.caption(f"{len(questions)} soal latihan · Pilih jawaban terbaik, lalu kirim untuk melihat pembahasan.")
+    with st.form("psychometric_practice_form"):
+        answers = []
+        for qi, question in enumerate(questions):
+            st.markdown(f"**{qi + 1}. {question['q']}**")
+            answers.append(st.radio("Pilih jawaban", question["o"], key=f"psych_{category}_{qi}", index=None, label_visibility="collapsed"))
+        submitted_test = st.form_submit_button("Periksa jawaban", type="primary", use_container_width=True)
+    if submitted_test:
+        if any(answer is None for answer in answers):
+            st.warning("Jawab semua soal terlebih dahulu agar hasil latihan dapat dihitung.")
+        else:
+            score = sum(1 for answer, question in zip(answers, questions) if answer == question["o"][question["a"]])
+            st.session_state["psych_result"] = {"category": category, "score": score, "total": len(questions), "answers": answers}
+    result = st.session_state.get("psych_result")
+    if result and result["category"] == category:
+        st.metric("Hasil latihan", f"{result['score']} / {result['total']}", f"{result['score'] / result['total'] * 100:.0f}% benar")
+        for qi, question in enumerate(questions):
+            correct = result["answers"][qi] == question["o"][question["a"]]
+            st.markdown(("✅ " if correct else "❌ ") + f"**Soal {qi + 1} — {'Benar' if correct else 'Perlu diperbaiki'}**")
+            st.write(f"Jawaban benar: **{question['o'][question['a']]}**. {question['e']}")
+    with st.expander("Personality & Work-Style Assessment — refleksi mandiri"):
+        st.write("Tes kepribadian kerja biasanya tidak memiliki jawaban benar atau salah. Jawablah secara jujur dan konsisten; jangan mencoba menebak profil yang dianggap disukai perusahaan.")
+        for prompt in ["Saya tetap mengikuti prosedur keselamatan meskipun berada di bawah tekanan target.", "Saya nyaman menerima umpan balik dan memperbaiki cara kerja.", "Saya memeriksa kembali angka dan dokumen sebelum menyerahkannya.", "Saya dapat bekerja sama dengan tim lintas fungsi.", "Saya berani menyampaikan risiko atau ketidaksesuaian secara profesional."]:
+            st.write("**" + prompt + "**")
+            st.select_slider("Tingkat kesesuaian", options=["Sangat tidak sesuai", "Tidak sesuai", "Netral", "Sesuai", "Sangat sesuai"], key="personality_" + str(abs(hash(prompt))))
+    with st.expander("Jenis asesmen lain yang dapat ditemui"):
+        st.markdown("- **Mechanical / spatial reasoning:** pemahaman bentuk, rotasi, komponen, dan prinsip mekanika dasar.\n- **Work sample / job simulation:** simulasi tugas sesuai posisi, misalnya analisis produksi, laporan proyek, atau studi kasus bisnis.\n- **In-basket exercise:** memprioritaskan email, masalah operasional, dan keputusan dalam waktu terbatas.\n- **Group discussion / leaderless group discussion:** komunikasi, kolaborasi, argumentasi, dan kepemimpinan.\n- **Structured interview & competency assessment:** pengalaman berbasis kompetensi dan metode STAR.")
+    st.info("Skor latihan hanya menunjukkan hasil pada kumpulan soal ini. Format, tingkat kesulitan, batas waktu, dan standar kelulusan berbeda antarperusahaan.")
 
 
 with tab_strategy:
