@@ -656,7 +656,7 @@ def add_industry_assessment_banks():
         ("Dua aktivitas dapat berjalan paralel, masing-masing 5 dan 7 hari. Durasi minimum bila tanpa ketergantungan?",["5 hari","7 hari","10 hari","12 hari"],1,"Aktivitas paralel selesai mengikuti durasi terpanjang, yaitu 7 hari."),
         ("Pekerja masuk ruang terbatas tanpa gas test dan izin kerja. Tindakan?",["Biarkan jika berpengalaman","Hentikan akses, amankan area, lakukan gas test dan permit sesuai prosedur","Minta bekerja cepat","Cukup gunakan masker biasa"],1,"Ruang terbatas memerlukan kontrol izin, pengujian atmosfer, dan rencana penyelamatan."),
         ("Subkontraktor mengklaim 100% progress, tetapi bukti ukur menunjukkan 85%. Respons?",["Setujui untuk menjaga hubungan","Verifikasi quantity bersama, dokumentasikan, dan bayar sesuai progress tervalidasi","Bayar penuh lalu koreksi nanti","Tolak semua klaim tanpa pemeriksaan"],1,"Pembayaran harus berbasis pengukuran dan bukti yang dapat diaudit."),
-        ("Estimasi biaya akhir (EAC) sederhana jika BAC Rp10 miliar dan CPI 0,8 adalah…",["Rp8 miliar","Rp10 miliar","Rp12,5 miliar","Rp ಗು"],2,"EAC = BAC/CPI = Rp10 miliar/0,8 = Rp12,5 miliar."),
+        ("Estimasi biaya akhir (EAC) sederhana jika BAC Rp10 miliar dan CPI 0,8 adalah…",["Rp8 miliar","Rp10 miliar","Rp12,5 miliar","Rp15 miliar"],2,"EAC = BAC/CPI = Rp10 miliar/0,8 = Rp12,5 miliar."),
         ("Pekerjaan atap dijadwalkan saat angin melebihi batas aman site. Prioritas?",["Kejar pekerjaan sebelum hujan","Tunda pekerjaan di ketinggian sesuai batas cuaca dan evaluasi ulang","Kurangi jumlah pekerja saja","Lepas pengaman agar cepat"],1,"Kondisi cuaca dapat menjadi trigger penghentian kerja berisiko tinggi."),
         ("Dokumen as-built berbeda dari kondisi terpasang. Tindakan terbaik?",["Biarkan untuk serah terima","Lakukan redline, verifikasi lapangan, dan update as-built terkendali","Ubah kondisi lapangan tanpa persetujuan","Hapus revisi"],1,"As-built harus merefleksikan kondisi aktual dan melalui kontrol dokumen."),
         ("Rencana mutu proyek memiliki hold point sebelum pengecoran. Maknanya?",["Pekerjaan boleh lanjut tanpa inspeksi","Pekerjaan tidak boleh lanjut sebelum inspeksi/persetujuan yang ditetapkan","Hanya formalitas dokumentasi","Pemeriksaan setelah beton mengeras"],1,"Hold point adalah titik wajib verifikasi sebelum tahap berikutnya.")
@@ -1524,9 +1524,14 @@ with tab_psych:
         "SQ Test (Kecerdasan Spiritual & Nilai)": "Refleksi nilai, integritas, makna, dan tanggung jawab; tidak menilai agama atau keyakinan tertentu.",
         "Pauli Test (Aritmetika & Ketelitian)": "Latihan aritmetika berulang dan ketelitian. Format ini versi latihan 25 soal, bukan administrasi Pauli resmi.",
         "Pemahaman Bangun Ruang": "Latihan visualisasi dan rumus bangun ruang: kubus, balok, tabung, bola, dan limas.",
+        "Mining Operations – Advanced Assessment": "Tingkat lanjutan berbasis kasus operasi tambang: produksi, fleet, stripping ratio, fuel, availability, grade control, biaya, rekonsiliasi, dan keselamatan.",
+        "Construction Project – Advanced Assessment": "Tingkat lanjutan berbasis kasus proyek konstruksi: quantity take-off, produktivitas, CPI/SPI, cash flow, VO, mutu, jadwal, dan K3.",
+        "Investment & Financial Analysis – Advanced Assessment": "Tingkat lanjutan berbasis analisis investasi: laporan keuangan, rasio, valuasi, DCF, arus kas, portofolio, risiko, dan kualitas laba.",
     }
     if category in category_notes:
         st.info(category_notes[category])
+    if "Advanced Assessment" in category:
+        st.warning("Simulasi asesmen kerja tingkat lanjut. Gunakan asumsi yang tertulis di soal; pada pekerjaan nyata, selalu ikuti standar perusahaan, regulasi, dan prosedur site.")
     st.caption(f"{len(questions)} soal latihan · 25 soal per tes. Pilih jawaban terbaik, lalu kirim untuk melihat hasil dan pembahasan setiap soal.")
     with st.form("psychometric_practice_form"):
         answers = []
