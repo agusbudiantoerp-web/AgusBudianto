@@ -24,7 +24,50 @@ st.markdown("""
 }
 [data-testid="stHeader"] { background: rgba(5, 19, 47, 0.48); }
 [data-testid="stSidebar"] { background: linear-gradient(180deg, #071a3d 0%, #183b4b 52%, #405b32 100%); }
-[data-testid="stTabs"] button[role="tab"] { color: #f0ffff; }
+[data-testid="stTabs"] {
+  width: 100%;
+}
+[data-testid="stTabs"] [data-baseweb="tab-list"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  overflow: visible;
+  white-space: normal;
+  border-bottom: 1px solid rgba(220,255,250,.22);
+  padding-bottom: 8px;
+}
+[data-testid="stTabs"] [data-baseweb="tab"] {
+  flex: 0 1 auto;
+  min-width: max-content;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  border-radius: 9px 9px 0 0;
+  padding: 9px 12px;
+}
+[data-testid="stTabs"] button[role="tab"] {
+  color: #f0ffff;
+  white-space: normal;
+  line-height: 1.25;
+  font-size: 0.88rem;
+}
+@media (max-width: 900px) {
+  [data-testid="stTabs"] [data-baseweb="tab"] {
+    flex: 1 1 calc(33.333% - 8px);
+    min-width: 115px;
+    justify-content: center;
+  }
+}
+@media (max-width: 560px) {
+  [data-testid="stTabs"] [data-baseweb="tab"] {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+    padding: 8px 6px;
+  }
+  [data-testid="stTabs"] button[role="tab"] {
+    font-size: 0.78rem;
+  }
+}
 [data-testid="stMetric"], [data-testid="stAlert"], div[data-testid="stExpander"] {
   background-color: rgba(4, 43, 63, 0.30);
   border-radius: 12px;
