@@ -490,8 +490,120 @@ def expand_psychometric_bank():
     for category in list(PSYCHOMETRIC_BANK):
         PSYCHOMETRIC_BANK[category]=PSYCHOMETRIC_BANK[category][:25]
 
-
 expand_psychometric_bank()
+
+
+def add_specialized_psychometric_tests():
+    iq=[]
+    for i in range(25):
+        if i%5==0:
+            a,d=3+i,2+i%7; ans=a+4*d
+            iq.append(_mcq("Deret: {}, {}, {}, {}, ...".format(a,a+d,a+2*d,a+3*d),
+                [str(ans-d),str(ans),str(ans+d),str(ans+2*d)],1,
+                "Pola bertambah tetap {}; suku berikutnya {}.".format(d,ans)))
+        elif i%5==1:
+            a,r=2+i,2+i%3; ans=a*r**4
+            iq.append(_mcq("Deret geometri: {}, {}, {}, {}, ...".format(a,a*r,a*r*r,a*r*r*r),
+                [str(ans//r),str(ans),str(ans*r),str(ans+1)],1,
+                "Setiap suku dikalikan {}; hasil berikutnya {}.".format(r,ans)))
+        elif i%5==2:
+            iq.append(_mcq("Semua supervisor mengikuti briefing. Rudi adalah supervisor. Kesimpulan pasti…",
+                ["Rudi mengikuti briefing","Semua peserta briefing supervisor","Rudi adalah manajer","Tidak dapat disimpulkan"],0,
+                "Rudi termasuk kelompok supervisor sehingga wajib mengikuti briefing."))
+        elif i%5==3:
+            n=10+i; out=n*30
+            iq.append(_mcq("3 mesin menghasilkan {} unit dalam 2 jam. Berapa hasil 6 mesin dalam 2 jam pada laju sama?".format(out),
+                [str(out),str(out*2),str(out*3),str(out//2)],1,
+                "Jumlah mesin dua kali lipat; output menjadi {} × 2 = {}.".format(out,out*2)))
+        else:
+            iq.append(_mcq("Analogi: Kompas : Arah = Termometer : ...",["Kecepatan","Suhu","Berat","Jarak"],1,
+                "Kompas menunjukkan arah; termometer mengukur suhu."))
+
+    eq_situations=[
+        "Menerima kritik di depan tim","Usulan Anda ditolak dalam rapat","Rekan tampak murung dan menarik diri",
+        "Anda membuat kesalahan yang berdampak pada tim","Dua anggota tim berselisih","Target berubah mendadak dan tim panik",
+        "Klien mengirim pesan bernada kasar","Rekan mendapat promosi yang Anda inginkan","Anda harus menyampaikan kabar buruk",
+        "Anda terlalu lelah untuk keputusan penting","Bawahan mengulangi kesalahan","Ide Anda dipotong saat rapat",
+        "Kolega kewalahan dengan beban kerja","Mendapat tugas yang belum pernah dilakukan","Tim tidak setuju dengan keputusan Anda",
+        "Merasa iri atas keberhasilan rekan","Bawahan berbagi masalah pribadi","Beberapa tugas mendesak datang bersamaan",
+        "Tim gagal mencapai target","Berbeda pendapat dengan atasan","Candaan Anda menyinggung rekan",
+        "Memberi umpan balik kinerja yang kurang","Kondisi lapangan mengubah rencana kerja","Anggota tim keberatan atas pembagian tugas",
+        "Merasa tertekan menjelang tenggat"
+    ]
+    eq_options=["Bereaksi spontan dan menyalahkan orang lain","Mengenali emosi, mendengar pihak terkait, lalu merespons dengan tenang","Menghindari masalah dan tidak berkomunikasi","Mempermalukan pihak lain"]
+    eq_explanations=[
+        "Kesadaran diri, empati, regulasi emosi, dan komunikasi asertif membantu respons yang konstruktif.",
+        "Mendengar dan meminta kejelasan membantu mengelola emosi serta mengubah situasi menjadi solusi.",
+        "Empati dimulai dengan mendengarkan tanpa membuat asumsi tentang keadaan orang lain.",
+        "Akuntabilitas dan kesadaran diri membangun kepercayaan serta memperbaiki dampak kesalahan.",
+        "Objektivitas dan komunikasi terbuka membantu menyelesaikan konflik secara profesional."
+    ]
+    eq=[_mcq("Situasi EQ {}: {}. Respons terbaik?".format(i+1,q),eq_options,1,eq_explanations[i%5]) for i,q in enumerate(eq_situations)]
+
+    sq_situations=[
+        "Diminta mengabaikan prosedur keselamatan demi target","Menemukan angka laporan yang tidak akurat",
+        "Keberhasilan pribadi bertentangan dengan keselamatan tim","Pemasok memberi hadiah saat tender",
+        "Tim memiliki latar belakang yang beragam","Anda dapat mengambil kredit kerja orang lain",
+        "Penghematan berpotensi menurunkan mutu","Rekan diperlakukan tidak adil","Operasi berdampak pada lingkungan",
+        "Memilih jalan pintas atau proses yang dapat diaudit","Pekerjaan terasa kehilangan makna",
+        "Keputusan berdampak pada keluarga pekerja","Rekan meminta menutupi pelanggaran","Anda memperoleh kewenangan lebih besar",
+        "Keputusan mayoritas dapat merugikan kelompok kecil","Gagal mencapai tujuan penting",
+        "Program sosial hanya untuk pencitraan","Berbeda prinsip kerja dengan kolega","Melihat risiko sebelum terjadi insiden",
+        "Diminta menjanjikan sesuatu yang tidak dapat dipenuhi","Sumber daya terbatas untuk dua kebutuhan",
+        "Dikritik karena perilaku tidak sesuai nilai","Target tercapai dengan mengorbankan istirahat tim",
+        "Ada kesempatan membantu masyarakat sekitar","Mengambil keputusan sulit dengan dampak luas"
+    ]
+    sq_options=["Memilih keuntungan pribadi atau hasil sesaat","Memegang integritas, mempertimbangkan dampak, dan bertindak transparan","Menyembunyikan fakta agar tidak dimintai tanggung jawab","Menghindari keputusan"]
+    sq_explanations=[
+        "Integritas berarti konsisten pada nilai meski ada tekanan.",
+        "Kejujuran dan akuntabilitas menuntut fakta yang benar serta proses transparan.",
+        "Tanggung jawab mempertimbangkan dampak keputusan terhadap orang lain.",
+        "Keadilan dan independensi harus dijaga dari konflik kepentingan.",
+        "Kepedulian mempertimbangkan martabat manusia, dampak sosial, dan keberlanjutan."
+    ]
+    sq=[_mcq("Situasi SQ {}: {}. Pilihan paling bertanggung jawab?".format(i+1,q),sq_options,1,sq_explanations[i%5]) for i,q in enumerate(sq_situations)]
+
+    pauli=[]
+    for i in range(25):
+        a=17+i*3; b=26+(i*7%31); ans=(a+b)%10
+        pauli.append(_mcq("Pauli latihan {}: angka satuan dari {} + {} adalah…".format(i+1,a,b),
+            [str((ans+2)%10),str(ans),str((ans+5)%10),str((ans+8)%10)],1,
+            "{} + {} = {}; angka satuannya {}.".format(a,b,a+b,ans)))
+
+    solids=[]
+    for i in range(25):
+        n=i+2
+        if i%5==0:
+            v=n**3
+            solids.append(_mcq("Kubus memiliki rusuk {} cm. Berapa volumenya?".format(n),[str(n*n),str(v),str(6*n*n),str(4*n)],1,
+                "Volume kubus = s³ = {}³ = {} cm³.".format(n,v)))
+        elif i%5==1:
+            p,l,t=n,n+2,n+3; v=p*l*t
+            solids.append(_mcq("Balok berukuran {} × {} × {} cm. Berapa volumenya?".format(p,l,t),[str(p*l),str(2*(p*l+p*t+l*t)),str(v),str(p+l+t)],2,
+                "Volume balok = p × l × t = {} × {} × {} = {} cm³.".format(p,l,t,v)))
+        elif i%5==2:
+            r=n; v=3.14*r*r*5
+            solids.append(_mcq("Tabung berjari-jari {} cm dan tinggi 5 cm. Dengan π=3,14, volumenya…".format(r),
+                ["{:.2f}".format(v),"{:.2f}".format(3.14*r*5),"{:.2f}".format(2*3.14*r*5),"{:.2f}".format(3.14*r*r)],0,
+                "Volume tabung = πr²t = 3,14 × {}² × 5 = {:.2f} cm³.".format(r,v)))
+        elif i%5==3:
+            solids.append(_mcq("Rumus volume bola berjari-jari r adalah…",["4πr²","πr²t","4/3 πr³","1/3 πr²t"],2,
+                "Volume bola = 4/3 × π × r³."))
+        else:
+            v=n*n*(n+3)/3
+            solids.append(_mcq("Limas alas persegi sisi {} cm dan tinggi {} cm. Volumenya…".format(n,n+3),
+                [str(n*n*(n+3)),str(v),str(2*n*(n+3)),str(n*n*3)],1,
+                "Volume limas = 1/3 × luas alas × tinggi = 1/3 × {}² × {} = {} cm³.".format(n,n+3,v)))
+
+    PSYCHOMETRIC_BANK["IQ Test (Penalaran Umum)"]=iq
+    PSYCHOMETRIC_BANK["EQ Test (Kecerdasan Emosional)"]=eq
+    PSYCHOMETRIC_BANK["SQ Test (Kecerdasan Spiritual & Nilai)"]=sq
+    PSYCHOMETRIC_BANK["Pauli Test (Aritmetika & Ketelitian)"]=pauli
+    PSYCHOMETRIC_BANK["Pemahaman Bangun Ruang"]=solids
+
+
+add_specialized_psychometric_tests()
+
 
 tab_search, tab_freelance, tab_cv, tab_cv_jobs, tab_match, tab_letter, tab_interview, tab_psych, tab_tracker, tab_dashboard, tab_strategy = st.tabs(["🔎 Pencarian", "🌍 Freelancer", "📄 AI CV Analyzer", "🧠 CV Job Finder", "🎯 AI Job Matching", "✉️ Cover Letter", "🎤 Interview Prep", "🧩 Psikotes", "📌 Tracker", "📊 Pipeline Dashboard", "🧭 Strategi"])
 
