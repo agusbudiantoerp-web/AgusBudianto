@@ -1424,7 +1424,16 @@ with tab_psych:
     st.write("Latihan bertahap untuk tipe asesmen yang umum digunakan dalam proses rekrutmen perusahaan nasional dan multinasional. Setiap tes objektif berisi 25 soal dengan penilaian dan pembahasan. Ini simulasi belajar, bukan tes resmi atau alat diagnosis psikologis.")
     category = st.selectbox("Pilih jenis latihan", list(PSYCHOMETRIC_BANK), key="psych_category")
     questions = PSYCHOMETRIC_BANK[category]
-    st.caption(f"{len(questions)} soal latihan · 25 soal per tes. Pilih jawaban terbaik, lalu kirim untuk melihat pembahasan.")
+    category_notes = {
+        "IQ Test (Penalaran Umum)": "Simulasi penalaran umum; bukan tes IQ klinis atau pengukuran IQ terstandar.",
+        "EQ Test (Kecerdasan Emosional)": "Simulasi pengambilan keputusan terkait kesadaran emosi, empati, dan pengelolaan diri; bukan diagnosis psikologis.",
+        "SQ Test (Kecerdasan Spiritual & Nilai)": "Refleksi nilai, integritas, makna, dan tanggung jawab; tidak menilai agama atau keyakinan tertentu.",
+        "Pauli Test (Aritmetika & Ketelitian)": "Latihan aritmetika berulang dan ketelitian. Format ini versi latihan 25 soal, bukan administrasi Pauli resmi.",
+        "Pemahaman Bangun Ruang": "Latihan visualisasi dan rumus bangun ruang: kubus, balok, tabung, bola, dan limas.",
+    }
+    if category in category_notes:
+        st.info(category_notes[category])
+    st.caption(f"{len(questions)} soal latihan · 25 soal per tes. Pilih jawaban terbaik, lalu kirim untuk melihat hasil dan pembahasan setiap soal.")
     with st.form("psychometric_practice_form"):
         answers = []
         for qi, question in enumerate(questions):
@@ -1436,14 +1445,22 @@ with tab_psych:
             st.warning("Jawab semua soal terlebih dahulu agar hasil latihan dapat dihitung.")
         else:
             score = sum(1 for answer, question in zip(answers, questions) if answer == question["o"][question["a"]])
-            st.session_state["psych_result"] = {"category": category, "score": score, "total": len(questions), "answers": answers}
-    result = st.session_state.get("psych_result")
+            result_payload = {"category": category, "score": score, "total": len(questions), "answers": answers}
+            st.session_state["psych_result"] = result_payload
+            st.session_state.setdefault("psych_results_by_category", {})[category] = result_payload
+    result = st.session_state.get("psych_results_by_category", {}).get(category) or st.session_state.get("psych_result")
     if result and result["category"] == category:
-        st.metric("Hasil latihan", f"{result['score']} / {result['total']}", f"{result['score'] / result['total'] * 100:.0f}% benar")
+        pct_score = result["score"] / result["total"] * 100
+        st.metric("Hasil latihan", f"{result['score']} / {result['total']}", f"{pct_score:.0f}% benar")
+        if category.startswith("EQ") or category.startswith("SQ") or category.startswith("IQ"):
+            st.caption("Interpretasikan skor sebagai hasil latihan pada soal ini saja, bukan ukuran kecerdasan, karakter, atau kondisi psikologis yang tervalidasi.")
         for qi, question in enumerate(questions):
-            correct = result["answers"][qi] == question["o"][question["a"]]
+            chosen = result["answers"][qi]
+            correct = chosen == question["o"][question["a"]]
             st.markdown(("✅ " if correct else "❌ ") + f"**Soal {qi + 1} — {'Benar' if correct else 'Perlu diperbaiki'}**")
-            st.write(f"Jawaban benar: **{question['o'][question['a']]}**. {question['e']}")
+            st.write(f"Jawaban Anda: **{chosen}**")
+            st.write(f"Jawaban benar: **{question['o'][question['a']]}**")
+            st.write(f"Pembahasan: {question['e']}")
     with st.expander("Personality & Work-Style Assessment — refleksi mandiri"):
         st.write("Tes kepribadian kerja biasanya tidak memiliki jawaban benar atau salah. Jawablah secara jujur dan konsisten; jangan mencoba menebak profil yang dianggap disukai perusahaan.")
         for prompt in ["Saya tetap mengikuti prosedur keselamatan meskipun berada di bawah tekanan target.", "Saya nyaman menerima umpan balik dan memperbaiki cara kerja.", "Saya memeriksa kembali angka dan dokumen sebelum menyerahkannya.", "Saya dapat bekerja sama dengan tim lintas fungsi.", "Saya berani menyampaikan risiko atau ketidaksesuaian secara profesional."]:
