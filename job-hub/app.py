@@ -455,7 +455,7 @@ with tab_cv:
         for section, present in analysis_result["sections"].items():
             st.write(("✅ " if present else "⚠️ ") + section)
         st.write("**Kata kunci terdeteksi:** " + (", ".join(analysis_result["matched"]) or "Belum ditemukan"))
-    if st.button("Minta evaluasi AI mendalam", key="cv_ai_review"):
+    if st.button("Minta evaluasi AI mendalam", key="cv_ai_review_button"):
         if not cv_text.strip():
             st.warning("Isi CV terlebih dahulu.")
         else:
