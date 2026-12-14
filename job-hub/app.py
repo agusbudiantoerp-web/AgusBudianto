@@ -328,7 +328,7 @@ with st.sidebar:
 
 PSYCHOMETRIC_BANK = {
     "Numerical Reasoning": [
-        {"q":"Produksi meningkat dari 800 ton menjadi 1.000 ton. Berapa persen kenaikannya?","o":["20%","25%","ந30%"," Tuk  15%"],"a":1,"e":"(1.000 − 800) ÷ 800 × 100% = 25%."},
+        {"q":"Produksi meningkat dari 800 ton menjadi 1.000 ton. Berapa persen kenaikannya?","o":["20%","25%","30%","15%"],"a":1,"e":"(1.000 − 800) ÷ 800 × 100% = 25%."},
         {"q":"Biaya proyek Rp240 juta. Jika 15% digunakan untuk mobilisasi, berapa nilainya?","o":["Rp24 juta","Rp30 juta","Rp36 juta","Rp42 juta"],"a":2,"e":"15% × Rp240 juta = Rp36 juta."},
         {"q":"Rasio alat produktif dan standby adalah 4:1. Jika total 25 unit, berapa unit produktif?","o":["5","15","20","21"],"a":2,"e":"Total bagian 5; produktif = 4/5 × 25 = 20 unit."},
     ],
