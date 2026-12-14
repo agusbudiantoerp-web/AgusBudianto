@@ -221,6 +221,49 @@ def keyword_match(text, keywords):
     return [word for word in keywords if word.lower() in lower]
 
 
+
+def run_cv_job_search(candidate_profile, preferred_track, finder_location,
+                      preference_weights, finder_sources, jooble_key, fl_token):
+    """Search CV-derived role queries across selected sources and rank the results."""
+    queries = build_search_queries(candidate_profile, preferred_track, max_queries=8,
+                                   priority_weights=preference_weights)
+    fetchers = {
+        "Jooble": lambda q: fetch_jooble(q, finder_location, jooble_key),
+        "Remotive": lambda q: fetch_remotive(q),
+        "RemoteOK": lambda q: fetch_remoteok(q),
+        "Arbeitnow": lambda q: fetch_arbeitnow(q),
+        "Freelancer": lambda q: fetch_freelancer(q, fl_token),
+    }
+    collected, errors = [], []
+    for source in finder_sources:
+        if source == "Jooble" and not jooble_key:
+            errors.append("Jooble: dilewati karena JOOBLE_API_KEY belum diatur.")
+            continue
+        source_count = 0
+        for search_query in queries:
+            try:
+                batch = fetchers[source](search_query)
+                collected.extend(batch)
+                source_count += len(batch)
+            except Exception as exc:
+                errors.append(f"{source} · {search_query}: {type(exc).__name__} — {exc}")
+        if source == "Freelancer" and source_count == 0:
+            try:
+                fallback = fetch_freelancer("", fl_token)
+                collected.extend(fallback)
+                if fallback:
+                    errors.append("Freelancer: pencarian spesifik kosong; proyek terbaru ditambahkan sebagai alternatif.")
+            except Exception as exc:
+                errors.append(f"Freelancer · proyek terbaru: {type(exc).__name__} — {exc}")
+    if collected:
+        unique = pd.DataFrame(collected).drop_duplicates(subset=["Posisi", "Perusahaan", "Link"])
+        results = pd.DataFrame(rank_jobs(unique.to_dict("records"), candidate_profile,
+                                          preferred_track, finder_location, preference_weights))
+    else:
+        results = pd.DataFrame()
+    return results, errors, queries
+
+
 def init_state():
     if "job_results" not in st.session_state:
         st.session_state.job_results = pd.DataFrame()
@@ -471,6 +514,24 @@ with tab_cv_jobs:
         candidate_profile = extract_candidate_profile(
             finder_cv, preferred_track, preference_weights, candidate_context
         )
+
+        # Automatically search once whenever the CV or search preferences change.
+        import hashlib
+        search_fingerprint = hashlib.sha256(
+            (finder_cv + repr((preferred_track, finder_location, finder_sources,
+                               preference_weights, bool(jooble_key), bool(fl_token)))).encode("utf-8")
+        ).hexdigest()
+        if st.session_state.get("cv_finder_fingerprint") != search_fingerprint:
+            with st.spinner("CV terbaca. Menemukan dan menyaring lowongan yang sesuai profil Anda..."):
+                auto_results, auto_errors, auto_queries = run_cv_job_search(
+                    candidate_profile, preferred_track, finder_location,
+                    preference_weights, finder_sources, jooble_key, fl_token
+                )
+            st.session_state.cv_finder_results = auto_results
+            st.session_state.cv_finder_errors = auto_errors
+            st.session_state.cv_finder_queries = auto_queries
+            st.session_state.cv_finder_fingerprint = search_fingerprint
+            st.session_state.cv_finder_last_search = "Otomatis setelah profil CV / preferensi berubah"
         st.markdown("**Profil kandidat yang terdeteksi**")
         p1, p2, p3 = st.columns(3)
         p1.metric("Skill/kompetensi terdeteksi", len(candidate_profile["skills"]))
@@ -622,35 +683,17 @@ with tab_cv_jobs:
         manual_cols = st.columns(3)
         for link_index, (board_name, board_url) in enumerate(manual_links.items()):
             manual_cols[link_index % 3].link_button(board_name, board_url, use_container_width=True)
-        if st.button("🔎 Cari lowongan berdasarkan CV", type="primary", key="cv_finder_search"):
-            queries = build_search_queries(candidate_profile, preferred_track, max_queries=8, priority_weights=preference_weights)
-            fetchers = {
-                "Jooble": lambda q: fetch_jooble(q, finder_location, jooble_key) if jooble_key else (_ for _ in ()).throw(ValueError("JOOBLE_API_KEY belum diatur.")),
-                "Remotive": lambda q: fetch_remotive(q),
-                "RemoteOK": lambda q: fetch_remoteok(q),
-                "Arbeitnow": lambda q: fetch_arbeitnow(q),
-                "Freelancer": lambda q: fetch_freelancer(q, fl_token),
-            }
-            collected, errors = [], []
-            with st.spinner(f"Mencari lowongan dari {len(finder_sources)} sumber dan {len(queries)} variasi jabatan..."):
-                for source in finder_sources:
-                    if source == "Jooble" and not jooble_key:
-                        errors.append("Jooble: lewati pencarian karena JOOBLE_API_KEY belum diatur.")
-                        continue
-                    for search_query in queries:
-                        try:
-                            collected.extend(fetchers[source](search_query))
-                        except Exception as exc:
-                            errors.append(f"{source} · {search_query}: {type(exc).__name__} — {exc}")
-            if collected:
-                unique = pd.DataFrame(collected).drop_duplicates(subset=["Posisi", "Perusahaan", "Link"])
-                ranked = rank_jobs(unique.to_dict("records"), candidate_profile, preferred_track, finder_location, preference_weights)
-                st.session_state.cv_finder_results = pd.DataFrame(ranked)
-                st.session_state.cv_finder_errors = errors
-            else:
-                st.session_state.cv_finder_results = pd.DataFrame()
-                st.session_state.cv_finder_errors = errors
-            st.session_state.cv_finder_queries = queries
+        if st.button("🔄 Cari ulang lowongan berdasarkan CV", type="primary", key="cv_finder_search"):
+            with st.spinner("Memperbarui pencarian dari variasi jabatan yang direkomendasikan..."):
+                refreshed_results, refreshed_errors, refreshed_queries = run_cv_job_search(
+                    candidate_profile, preferred_track, finder_location,
+                    preference_weights, finder_sources, jooble_key, fl_token
+                )
+            st.session_state.cv_finder_results = refreshed_results
+            st.session_state.cv_finder_errors = refreshed_errors
+            st.session_state.cv_finder_queries = refreshed_queries
+            st.session_state.cv_finder_fingerprint = search_fingerprint
+            st.session_state.cv_finder_last_search = "Pencarian manual terbaru"
 
         for error in st.session_state.get("cv_finder_errors", [])[:8]:
             st.warning(error)
