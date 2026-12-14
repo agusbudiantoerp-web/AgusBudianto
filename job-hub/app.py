@@ -1070,21 +1070,55 @@ with tab_letter:
         st.download_button("Unduh draf TXT", st.session_state.generated_letter.encode("utf-8"), "cover_letter.txt", "text/plain")
 
 with tab_interview:
-    st.subheader("Interview Preparation")
-    prep_role = st.text_input("Posisi wawancara", value="Production Manager / Mining Operations Manager")
-    prep_company = st.text_input("Perusahaan (opsional)", key="interview_company")
-    prep_jd = st.text_area("Fokus / deskripsi lowongan", height=130, key="interview_jd")
+    st.subheader("Interview Preparation & Interview Forecast")
+    st.caption("Pilih lowongan yang sudah ditemukan di menu Pencarian / CV Job Finder. Engine akan memperkirakan tahapan seleksi, jumlah putaran, fokus pertanyaan, dan rentang waktu persiapan untuk setiap posisi.")
+    interview_options = {}
+    for source_label, frame in [
+        ("Pencarian", st.session_state.get("job_results", pd.DataFrame())),
+        ("CV Job Finder", st.session_state.get("cv_finder_results", pd.DataFrame())),
+    ]:
+        if isinstance(frame, pd.DataFrame) and not frame.empty:
+            for _, row in frame.iterrows():
+                role_name = str(row.get("Posisi", "Posisi tidak diketahui"))
+                company_name = str(row.get("Perusahaan", "Perusahaan tidak diketahui"))
+                location_name = str(row.get("Lokasi", ""))
+                label = f"{source_label} · {role_name} — {company_name} ({location_name})"
+                interview_options[label] = {
+                    "role": role_name, "company": company_name,
+                    "location": location_name,
+                    "description": str(row.get("Deskripsi", row.get("Description", row.get("Tags", "")))),
+                    "link": str(row.get("Link", "")), "source": source_label,
+                }
+    if interview_options:
+        selected_interview_label = st.selectbox(
+            "Pilih lowongan untuk diperkirakan proses interview-nya",
+            list(interview_options), key="interview_job_selection"
+        )
+        selected_interview_job = interview_options[selected_interview_label]
+        st.write(f"**Posisi:** {selected_interview_job['role']}  ·  **Perusahaan:** {selected_interview_job['company']}")
+        if selected_interview_job["link"].startswith("http"):
+            st.link_button("Buka deskripsi lowongan asli", selected_interview_job["link"])
+        prep_role = selected_interview_job["role"]
+        prep_company = selected_interview_job["company"]
+        prep_jd_default = selected_interview_job["description"]
+    else:
+        st.info("Belum ada lowongan hasil pencarian. Jalankan pencarian di menu Pencarian atau CV Job Finder terlebih dahulu. Anda juga bisa mengisi posisi secara manual di bawah.")
+        prep_role = st.text_input("Posisi wawancara", value="Production Manager / Mining Operations Manager")
+        prep_company = st.text_input("Perusahaan (opsional)", key="interview_company")
+        prep_jd_default = ""
+    prep_jd = st.text_area("Deskripsi / persyaratan lowongan", value=prep_jd_default[:8000], height=150, key="interview_jd")
     prep_lang = st.selectbox("Bahasa latihan", ["Bahasa Indonesia", "English"], key="interview_language")
-    if st.button("Buat paket latihan wawancara", type="primary"):
+    if st.button("📅 Estimasikan proses interview & buat paket latihan", type="primary", key="interview_forecast_button"):
         try:
             st.session_state.interview_pack = call_ai(
-                "Anda hiring manager dan interview coach di mining, konstruksi, dan finance. Buat 10 pertanyaan realistis, alasan pertanyaan, kerangka jawaban STAR, serta pertanyaan balik kandidat. Jangan mengarang jawaban faktual kandidat.",
-                f"Bahasa: {prep_lang}. Posisi: {prep_role}. Perusahaan: {prep_company}.\nLowongan:\n{prep_jd[:10000]}\nKandidat memiliki sekitar 7 tahun pengalaman mining termasuk kepala produksi dan sekitar 7 tahun konstruksi/sipil.",
+                "Anda adalah recruitment analyst dan interview coach senior. Berdasarkan lowongan yang diberikan, buat estimasi proses seleksi yang realistis dan spesifik untuk posisi tersebut. Sajikan: (1) perkiraan tahapan seleksi berurutan, (2) estimasi jumlah putaran interview dan siapa pewawancaranya, (3) estimasi rentang waktu dari screening sampai keputusan akhir dalam hari/minggu, (4) perkiraan fokus dan contoh pertanyaan di setiap putaran, (5) kompetensi/ dokumen yang harus disiapkan, (6) sinyal yang dapat mempercepat atau memperlambat proses, (7) rencana persiapan kandidat 7 hari. Pisahkan fakta dari asumsi. Jika perusahaan tidak memberi jadwal resmi, jangan menyatakan estimasi sebagai kepastian. Jangan mengarang kebijakan rekrutmen perusahaan.",
+                f"Bahasa: {prep_lang}. Posisi: {prep_role}. Perusahaan: {prep_company}.\nLokasi: {selected_interview_job.get('location','') if interview_options else ''}\nSumber lowongan: {selected_interview_job.get('source','Input manual') if interview_options else 'Input manual'}.\nDeskripsi lowongan:\n{prep_jd[:10000]}\nKonteks kandidat: sekitar 7 tahun pengalaman mining termasuk kepala produksi dan sekitar 7 tahun konstruksi/sipil. Jangan mengasumsikan semua pengalaman tersebut relevan; jelaskan bukti yang perlu disiapkan.",
                 secret("GROQ_API_KEY"))
         except Exception as exc:
-            st.error(f"Paket AI belum tersedia: {exc}")
+            st.error(f"Estimasi AI belum tersedia: {exc}")
     if st.session_state.get("interview_pack"):
         st.markdown(st.session_state.interview_pack)
+        st.caption("Catatan: ini estimasi berbasis pola rekrutmen umum dan isi lowongan, bukan jadwal resmi atau prediksi pasti dari perusahaan.")
     with st.expander("Pertanyaan latihan dasar"):
         st.markdown("1. Ceritakan pengalaman memimpin tim lapangan.\n2. Bagaimana menjaga keselamatan dan target produksi?\n3. Ceritakan target yang tidak tercapai dan tindakan koreksi.\n4. Bagaimana mengendalikan biaya, produktivitas, dan kualitas?\n5. Ceritakan keputusan sulit yang pernah Anda ambil.")
 
