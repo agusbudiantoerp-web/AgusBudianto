@@ -19,11 +19,11 @@ st.set_page_config(page_title="Job Hub | Agus Budianto", page_icon="💼", layou
 st.markdown("""
 <style>
 .stApp {
-  background: linear-gradient(135deg, #063b66 0%, #087f8c 48%, #0b665e 100%);
+  background: linear-gradient(135deg, #071a3d 0%, #102b55 42%, #355b35 76%, #526b2d 100%);
   background-attachment: fixed;
 }
-[data-testid="stHeader"] { background: rgba(3, 42, 72, 0.35); }
-[data-testid="stSidebar"] { background: linear-gradient(180deg, #063b66 0%, #075b68 55%, #0b665e 100%); }
+[data-testid="stHeader"] { background: rgba(5, 19, 47, 0.48); }
+[data-testid="stSidebar"] { background: linear-gradient(180deg, #071a3d 0%, #183b4b 52%, #405b32 100%); }
 [data-testid="stTabs"] button[role="tab"] { color: #f0ffff; }
 [data-testid="stMetric"], [data-testid="stAlert"], div[data-testid="stExpander"] {
   background-color: rgba(4, 43, 63, 0.30);
