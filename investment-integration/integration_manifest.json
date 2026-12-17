@@ -1,0 +1,83 @@
+{
+  "platform_name": "Integrated Investment Platform",
+  "platform_version": "0.28.0",
+  "build_status": "append_only_hash_chained_local_event_journal",
+  "safety_model": "isolated_hub_no_writes_to_source_apps",
+  "modules": [
+    {
+      "id": "ai_equity_research",
+      "name": "AI Equity Research",
+      "role": "Public-market research and investment decision support",
+      "deployment_url": "https://ai-equity-research-terbaru.streamlit.app/",
+      "source_repository": "agusbudiantoerp-web/ulilabsyor89",
+      "source_path": "Projects/ai-equity-research-v2/ (deployment branch and entrypoint not yet confirmed)",
+      "integration_status": "External Streamlit link · optional read-only source router identified, deployment exposure unverified",
+      "data_boundary": "Independent Streamlit application and its existing database",
+      "next_adapter": "Mount and secure the existing read-only daily-signal route, then publish the canonical v1 envelope",
+      "description": "Fundamental and technical research, valuation models, investment theses, daily signals, portfolio risk and governance.",
+      "source_interface": "Optional FastAPI router: GET /api/daily-signal/latest; host mounting and deployed exposure unverified"
+    },
+    {
+      "id": "tsfa_master_v15",
+      "name": "TSFA Master V1.5",
+      "role": "Portfolio analytics and performance monitoring",
+      "deployment_url": "https://tsfa-master-v15.streamlit.app/",
+      "source_repository": "agusbudiantoerp-web/ulilabsyor89",
+      "source_path": "time-series/TSFA_MASTER_APP.py; V1.5 source: time-series/V1_5_TEMP_BACKUP/TSFA_Dual_Market_V1_5.py",
+      "integration_status": "External Streamlit link · source wrapper inspected, no API verified",
+      "data_boundary": "Independent TSFA application and its existing portfolio store",
+      "next_adapter": "Add a separate read-only export/API module after confirming exact deployed V1.5 source",
+      "description": "Portfolio construction, time-series analytics, performance measurement, drawdown and risk monitoring.",
+      "source_interface": "Version source executed in-process by Streamlit wrapper; no read-only HTTP API identified"
+    },
+    {
+      "id": "quant_terminal",
+      "name": "Quant Terminal",
+      "role": "Quantitative strategy research and backtesting",
+      "deployment_url": "https://agusbudiantoerp-web.github.io/AgusBudianto/projects/quant-terminal/index.html",
+      "source_repository": "agusbudiantoerp-web/AgusBudianto",
+      "source_path": "projects/quant-terminal/",
+      "integration_status": "GitHub Pages frontend · local Python API identified, not cloud reachable",
+      "data_boundary": "Browser runtime and static data assets; live-feed capability not assumed",
+      "next_adapter": "Local-only GET adapter with simulation/CSV provenance; public API requires independent security review",
+      "description": "Browser-based quantitative research terminal for strategy analysis, simulation and backtesting.",
+      "source_interface": "Local Python server GET routes /api/data, /api/universe, /api/walkforward, /api/portfolio, /api/montecarlo and others; loopback-only; simulated fallback possible"
+    },
+    {
+      "id": "idx_terminal",
+      "name": "IDX Terminal",
+      "role": "IDX market and issuer intelligence",
+      "deployment_url": "https://agusbudiantoerp-web.github.io/AgusBudianto/Projects/idx-terminal/index.html",
+      "source_repository": "agusbudiantoerp-web/AgusBudianto",
+      "source_path": "Projects/idx-terminal/",
+      "integration_status": "GitHub Pages frontend · local Python API identified, not cloud reachable",
+      "data_boundary": "GitHub Pages and scheduled/static data snapshots",
+      "next_adapter": "Local-only GET adapter for snapshot/detail; no calls to local upload POST route",
+      "description": "IDX-focused market terminal for listed issuers, market snapshots, ownership and corporate information.",
+      "source_interface": "Local Python server GET routes /api/snapshot, /api/detail, /api/news, /api/holders, /api/broker; loopback-only"
+    },
+    {
+      "id": "pevc_engine",
+      "name": "PE/VC Investment Analysis",
+      "role": "Private equity and venture capital valuation",
+      "deployment_url": "https://pevc-agusbudianto.streamlit.app/",
+      "source_repository": "agusbudiantoerp-web/AgusBudianto",
+      "source_path": "pevc-terminal/",
+      "integration_status": "External Streamlit link · CSV export interface identified, API unverified",
+      "data_boundary": "Independent PE/VC Streamlit application and model workbooks",
+      "next_adapter": "Add canonical read-only deal/valuation export envelope in source repository",
+      "description": "Private equity and venture capital analysis covering DCF, trading comparables, LBO, venture scenarios and cap tables.",
+      "source_interface": "Streamlit CSV exports for audit trail and due-diligence register; no read-only API route identified"
+    }
+  ],
+  "shared_services": {
+    "database": "No managed database connected; explicit local SQLite event journal available for single-host deployments only",
+    "authentication": "Not federated",
+    "market_data": "No unified feed",
+    "event_bus": "Local SQLite append-only hash-chained event journal implemented; distributed event bus not implemented",
+    "order_execution": "Disabled",
+    "fund_accounting": "Not implemented",
+    "source_normalization": "Canonical record normalization for instruments, market bars, research signals, portfolio positions and valuations; source data remains independently hosted.; session-scoped unified dashboard, allowlisted legacy GET diagnostics, and bounded observed JSON schema profiles; legacy payloads remain raw-only, unmapped, and excluded from canonical datasets; session-only operator mapping proposals based on observed paths, with no automatic transformation or ingestion; controlled execution of approved mappings against observed legacy payloads, canonical contract validation, explicit operator metadata/semantic attestations, and session-only dashboard promotion; legacy provenance remains unverified",
+    "source_ingestion": "Session-only CSV and versioned JSON import with canonical normalization, explicit provenance, duplicate-key checks and bounded upload sizes.; successful imports and read-only API normalizations feed the session-scoped unified dashboard. A separate local SQLite append-only event journal supports hash-chain verification; it is not yet wired into application workflows and is not durable on ephemeral cloud filesystems."
+  }
+}

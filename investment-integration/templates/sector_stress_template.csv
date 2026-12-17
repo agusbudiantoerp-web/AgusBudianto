@@ -1,0 +1,5 @@
+scenario,sector,shock_pct
+Risk-off,Banks,-20
+Risk-off,Materials,-15
+Rate-shock,Property,-12
+Commodity-rally,Energy,18
